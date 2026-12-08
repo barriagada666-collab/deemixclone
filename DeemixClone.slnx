@@ -1,0 +1,11 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/DeemixClone.Core/DeemixClone.Core.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/DeemixClone.Core.Tests/DeemixClone.Core.Tests.csproj" />
+  </Folder>
+  <Folder Name="/ui/">
+    <Project Path="src/DeemixClone.UI/DeemixClone.UI.csproj" />
+  </Folder>
+</Solution>

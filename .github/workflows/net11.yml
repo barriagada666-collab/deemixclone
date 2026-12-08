@@ -1,0 +1,198 @@
+name: DeemixClone .NET 11 — CI, empaquetado y release
+
+on:
+  push:
+    branches: [main, migration/net11]
+    tags: ['v*']
+  pull_request:
+    branches: [main, migration/net11]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  DOTNET_VERSION: '11.0.x'
+  DOTNET_NOLOGO: '1'
+  DOTNET_CLI_TELEMETRY_OPTOUT: '1'
+  VERSION: '1.0.0'
+  INNO_VERSION: '7.1.1'
+  INNO_SHA256: '8a5a6711c3766a6e5fb74f280ba0e3551e719ce94538d901fdbd1f8f9920b3f0'
+
+jobs:
+  verify:
+    name: Restaurar, analizar, compilar y probar
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: ${{ env.DOTNET_VERSION }}
+      - name: Restauración limpia
+        run: dotnet restore DeemixClone.slnx
+      - name: Análisis estático de formato
+        run: dotnet format DeemixClone.slnx --verify-no-changes --no-restore
+      - name: Compilación Debug (warnings como errores)
+        run: dotnet build DeemixClone.slnx --no-restore -c Debug -warnaserror
+      - name: Compilación Release (warnings como errores)
+        run: dotnet build DeemixClone.slnx --no-restore -c Release -warnaserror
+      - name: Pruebas unitarias y de regresión
+        run: dotnet test tests/DeemixClone.Core.Tests/DeemixClone.Core.Tests.csproj --no-build -c Debug --logger "trx;LogFileName=results.trx"
+      - name: Publicar resultados de pruebas
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-results
+          path: tests/DeemixClone.Core.Tests/TestResults/*.trx
+          if-no-files-found: ignore
+
+  package:
+    name: Empaquetar DEBUG, PORTABLE y SETUP
+    runs-on: windows-latest
+    needs: verify
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: ${{ env.DOTNET_VERSION }}
+
+      - name: Validar que el tag coincida con la versión publicada
+        shell: pwsh
+        run: |
+          if ("$env:GITHUB_REF" -like 'refs/tags/v*') {
+            $tag = "$env:GITHUB_REF_NAME"
+            if ($tag -ne "v$env:VERSION") {
+              throw "El tag $tag no coincide con la versión del artefacto v$env:VERSION"
+            }
+            Write-Host "Tag $tag validado para versión $env:VERSION"
+          }
+
+      - name: Descargar y verificar Inno Setup 7.1.1 (x64)
+        shell: pwsh
+        run: |
+          $url = "https://github.com/jrsoftware/issrc/releases/download/is-7_1_1/innosetup-7.1.1-x64.exe"
+          $installer = "$env:RUNNER_TEMP\innosetup-$env:INNO_VERSION-x64.exe"
+          Invoke-WebRequest -Uri $url -OutFile $installer
+          $actual = (Get-FileHash -Algorithm SHA256 -Path $installer).Hash.ToLowerInvariant()
+          if ($actual -ne $env:INNO_SHA256.ToLowerInvariant()) {
+            throw "SHA256 del instalador de Inno Setup no coincide: $actual"
+          }
+          Write-Host "Inno Setup verificado (SHA256 $actual)"
+          $process = Start-Process -FilePath $installer -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART' -Wait -PassThru
+          if ($process.ExitCode -ne 0) { throw "La instalación de Inno Setup falló con código $($process.ExitCode)" }
+
+      - name: Localizar compilador ISCC
+        shell: pwsh
+        run: |
+          $candidates = @(
+            "${env:ProgramFiles(x86)}\Inno Setup 7\ISCC.exe",
+            "$env:ProgramFiles\Inno Setup 7\ISCC.exe"
+          )
+          $found = $candidates | Where-Object { Test-Path $_ } | Select-Object -First 1
+          if (-not $found) { throw "No se encontró ISCC.exe de Inno Setup 7" }
+          & $found /? | Out-Null
+          if ($LASTEXITCODE -ne 0) { throw "ISCC no respondió correctamente (código $LASTEXITCODE)" }
+          "ISCC=$found" | Out-File -FilePath $env:GITHUB_ENV -Append
+          Write-Host "ISCC: $found"
+
+      - name: Restauración y compilación Debug
+        shell: pwsh
+        run: |
+          dotnet restore DeemixClone.slnx
+          dotnet build src/DeemixClone.UI/DeemixClone.UI.csproj -c Debug -r win-x64 --self-contained true -o artifacts/debug
+
+      - name: Publicar Release self-contained single-file (x64 y ARM64)
+        shell: pwsh
+        run: |
+          foreach ($rid in @('win-x64','win-arm64')) {
+            dotnet publish src/DeemixClone.UI/DeemixClone.UI.csproj -c Release -r $rid --self-contained true -p:PublishSingleFile=true -o "artifacts/publish/$rid"
+          }
+
+      - name: Generar ZIPs DEBUG y PORTABLE
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path artifacts | Out-Null
+          Compress-Archive -Path artifacts\debug\* -DestinationPath artifacts\DeemixClone_v1.0.0_NET11_DEBUG.zip -Force
+          Compress-Archive -Path artifacts\publish\win-x64\* -DestinationPath artifacts\DeemixClone_v1.0.0_NET11_PORTABLE_ZERO_DEPENDENCIES.zip -Force
+          Compress-Archive -Path artifacts\publish\win-arm64\* -DestinationPath artifacts\DeemixClone_v1.0.0_NET11_PORTABLE_ARM64_ZERO_DEPENDENCIES.zip -Force
+
+      - name: Compilar instalador Inno Setup 7
+        shell: pwsh
+        run: |
+          & $env:ISCC installer\DeemixClone.iss
+          if ($LASTEXITCODE -ne 0) { throw "ISCC falló con código $LASTEXITCODE" }
+          Copy-Item artifacts\installer\DeemixClone_v1.0.0_NET11_SETUP_ZERO_DEPENDENCIES.exe artifacts\DeemixClone_v1.0.0_NET11_SETUP_ZERO_DEPENDENCIES.exe -Force
+
+      - name: Generar checksums SHA256
+        shell: pwsh
+        run: |
+          $files = Get-ChildItem artifacts -File | Where-Object { $_.Extension -in '.zip','.exe' } | Sort-Object Name
+          $lines = foreach ($f in $files) {
+            $hash = (Get-FileHash -Algorithm SHA256 -Path $f.FullName).Hash.ToLowerInvariant()
+            "$hash  $($f.Name)"
+          }
+          $lines | Set-Content -Path artifacts\checksums_sha256.txt -Encoding utf8
+
+      - name: Validar artefactos (existencia, tamaño y firma PE)
+        shell: pwsh
+        run: |
+          $expected = @(
+            'DeemixClone_v1.0.0_NET11_DEBUG.zip',
+            'DeemixClone_v1.0.0_NET11_PORTABLE_ZERO_DEPENDENCIES.zip',
+            'DeemixClone_v1.0.0_NET11_PORTABLE_ARM64_ZERO_DEPENDENCIES.zip',
+            'DeemixClone_v1.0.0_NET11_SETUP_ZERO_DEPENDENCIES.exe',
+            'checksums_sha256.txt'
+          )
+          foreach ($name in $expected) {
+            $path = Join-Path artifacts $name
+            if (-not (Test-Path $path)) { throw "Falta artefacto: $name" }
+            if ((Get-Item $path).Length -le 0) { throw "Artefacto vacío: $name" }
+          }
+          foreach ($exe in @('artifacts\DeemixClone_v1.0.0_NET11_SETUP_ZERO_DEPENDENCIES.exe','artifacts\publish\win-x64\DeemixClone.exe','artifacts\publish\win-arm64\DeemixClone.exe')) {
+            $bytes = [System.IO.File]::ReadAllBytes($exe)[0..1]
+            if ($bytes[0] -ne 0x4D -or $bytes[1] -ne 0x5A) { throw "No es un ejecutable PE válido: $exe" }
+          }
+          $hashes = Get-Content artifacts\checksums_sha256.txt
+          foreach ($line in $hashes) {
+            if ($line -notmatch '^[0-9a-f]{64}  \S+') { throw "Línea de checksum inválida: $line" }
+          }
+          Write-Host "Artefactos validados"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: deemixclone-net11-artifacts
+          path: |
+            artifacts/*.zip
+            artifacts/*.exe
+            artifacts/checksums_sha256.txt
+
+  release:
+    name: Publicar GitHub Release oficial
+    runs-on: ubuntu-latest
+    needs: package
+    permissions:
+      contents: write
+    if: startsWith(github.ref, 'refs/tags/v')
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: deemixclone-net11-artifacts
+          path: artifacts
+      - name: Verificar checksums antes de publicar
+        run: |
+          cd artifacts
+          sha256sum -c checksums_sha256.txt
+      - name: Crear release con artefactos
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ github.ref_name }}
+          name: DeemixClone v1.0.0 — .NET 11 / Inno Setup 7.1.1
+          body_path: RELEASE_NOTES.md
+          files: |
+            artifacts/DeemixClone_v1.0.0_NET11_DEBUG.zip
+            artifacts/DeemixClone_v1.0.0_NET11_PORTABLE_ZERO_DEPENDENCIES.zip
+            artifacts/DeemixClone_v1.0.0_NET11_PORTABLE_ARM64_ZERO_DEPENDENCIES.zip
+            artifacts/DeemixClone_v1.0.0_NET11_SETUP_ZERO_DEPENDENCIES.exe
+            artifacts/checksums_sha256.txt
+          fail_on_unmatched_files: true

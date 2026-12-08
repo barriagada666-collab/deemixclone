@@ -1,8 +1,14 @@
-node_modules/
-build/
-dist/
-coverage/
+bin/
+obj/
+artifacts/
+*.user
+*.suo
+.vs/
 .DS_Store
 *.log
+
+# La versión React estable se conserva en la rama backup/react-stable.
+node_modules/
+dist/
+build/
 .env*
-!.env.example
