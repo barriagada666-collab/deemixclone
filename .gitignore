@@ -72,3 +72,4 @@ dev.sh
 # distribution
 dist/*
 server-dist/*
+release/

@@ -1,0 +1,63 @@
+#!/usr/bin/env bash
+# Build the complete deemix-gui release set (GUI only, no standalone server):
+#   macOS universal DMG + ZIP, Windows portable ZIP+EXE, Windows setup EXE,
+#   source ZIP and SHA256 checksums, all under release/<tag>/.
+# Every artifact is built from the same tree/version stamp in one run.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+
+TAG="${1:-v$(date +%Y.%m.%d)}"
+OUT="release/$TAG"
+mkdir -p "$OUT"
+
+cleanup() { yarn reset-version >/dev/null 2>&1 || true; }
+trap cleanup EXIT
+
+echo "== Stamping version and building server+webui bundles =="
+yarn set-version
+yarn predist
+
+echo "== macOS universal DMG =="
+./node_modules/.bin/electron-builder --mac dmg:universal
+
+echo "== Windows portable + NSIS setup (x64) =="
+./node_modules/.bin/electron-builder --win portable nsis --x64
+
+echo "== Assembling release artifacts in $OUT =="
+cp "dist/deemix-gui-mac-universal.dmg" "$OUT/deemix-gui_${TAG}_MACOS_UNIVERSAL.dmg"
+
+# ditto preserves macOS bundle metadata/resource forks (unlike plain zip).
+ditto -c -k --sequesterRsrc --keepParent "dist/mac-universal/deemix-gui.app" \
+  "$OUT/deemix-gui_${TAG}_MACOS_UNIVERSAL.zip"
+
+cp "dist/deemix-gui-portable.exe" "$OUT/deemix-gui_${TAG}_WINDOWS_PORTABLE.exe"
+
+# Portable folder ZIP: the unpacked app runs from any folder, no install.
+(cd dist && zip -r -9 -q "../$OUT/deemix-gui_${TAG}_WINDOWS_PORTABLE_ZERO_DEPENDENCIES.zip" "win-unpacked")
+
+cp "dist/deemix-gui_setup.exe" "$OUT/deemix-gui_${TAG}_WINDOWS_SETUP_ZERO_DEPENDENCIES.exe"
+
+echo "== Source ZIP (tracked gui files + webui submodule files) =="
+python3 - <<'PY'
+import subprocess, zipfile, pathlib
+tag = pathlib.Path.cwd()  # repo root when the heredoc runs (script cd'ed there)
+out = next(pathlib.Path("release").glob("v*"))
+name = f"deemix-gui_{out.name}_SOURCE.zip"
+files = subprocess.check_output(["git", "ls-files"], text=True).splitlines()
+sub = subprocess.check_output(["git", "-C", "webui", "ls-files"], text=True).splitlines()
+with zipfile.ZipFile(out / name, "w", zipfile.ZIP_DEFLATED, compresslevel=9) as z:
+    for f in files:
+        p = pathlib.Path(f)
+        if p.is_file():
+            z.write(p)
+    for f in sub:
+        p = pathlib.Path("webui") / f
+        if p.is_file():
+            z.write(p, f"webui/{f}")
+print("wrote", out / name)
+PY
+
+echo "== Checksums =="
+(cd "$OUT" && shasum -a 256 * > checksums_sha256.txt)
+ls -lh "$OUT"
+echo "Release set ready in $OUT"
