@@ -16,10 +16,17 @@ const handler: ApiHandler['handler'] = async (req, res) => {
 	if (!sessionDZ[req.session.id]) sessionDZ[req.session.id] = new Deezer()
 	const dz = sessionDZ[req.session.id]
 
-	const term = String(req.query.term)
-	const type = String(req.query.type)
-	const start = parseInt(String(req.query.start))
-	const nb = parseInt(String(req.query.nb))
+	const term = typeof req.query.term === 'string' ? req.query.term.trim() : ''
+	const type = typeof req.query.type === 'string' ? req.query.type : ''
+	// REPAIR: missing params became NaN and were passed to the Deezer API.
+	const parsedStart = parseInt(String(req.query.start), 10)
+	const parsedNb = parseInt(String(req.query.nb), 10)
+	const start = Number.isFinite(parsedStart) && parsedStart >= 0 ? parsedStart : 0
+	const nb = Number.isFinite(parsedNb) && parsedNb >= 1 ? Math.min(parsedNb, 100) : 30
+
+	if (!term) {
+		return res.status(400).send({ data: [], total: 0, type, error: 'Missing term' })
+	}
 
 	let data
 

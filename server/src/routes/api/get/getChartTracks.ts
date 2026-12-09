@@ -16,7 +16,7 @@ export interface RawChartTracksQuery {
 
 const path: ApiHandler['path'] = '/getChartTracks'
 
-const handler: RequestHandler<{}, {}, {}, RawChartTracksQuery> = async (req, res, next) => {
+const handler: RequestHandler<{}, {}, {}, RawChartTracksQuery> = async (req, res) => {
 	try {
 		if (!sessionDZ[req.session.id]) sessionDZ[req.session.id] = new Deezer()
 		const dz = sessionDZ[req.session.id]
@@ -31,12 +31,15 @@ const handler: RequestHandler<{}, {}, {}, RawChartTracksQuery> = async (req, res
 
 		const response = await dz.api.get_playlist_tracks(playlistId, { index, limit })
 		return res.status(200).send(response)
-	} catch (error) {
+	} catch (error: any) {
 		if (isBadRequestError(error)) {
 			logger.error(error.message)
-			res.status(400).send()
-			return next()
+			return res.status(400).send({ error: 'Bad request' })
 		}
+		// REPAIR: previously non-BadRequest errors fell through without ever
+		// sending a response, hanging the Charts page request forever.
+		logger.error(error)
+		return res.status(500).send({ error: 'Could not load chart tracks' })
 	}
 }
 

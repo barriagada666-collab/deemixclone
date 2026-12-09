@@ -10,11 +10,22 @@ export interface SaveSettingsData {
 	spotifySettings: SpotifySettings
 }
 
+const isPlainObject = (v: any) => typeof v === 'object' && v !== null && !Array.isArray(v)
+
 const cb = (data: SaveSettingsData, _: any, __: WsServer, deemix: DeemixApp) => {
-	const { settings, spotifySettings } = data
-	deemix.saveSettings(settings, spotifySettings)
-	logger.info('Settings saved')
-	deemix.listener.send('updateSettings', { settings, spotifySettings })
+	// REPAIR: guard malformed payloads instead of crashing the ws handler
+	// (deemix.saveSettings dereferences the settings object).
+	if (!data || !isPlainObject(data.settings)) {
+		logger.error('saveSettings ignored: missing/invalid settings payload')
+		return
+	}
+	try {
+		deemix.saveSettings(data.settings, isPlainObject(data.spotifySettings) ? data.spotifySettings : {})
+		logger.info('Settings saved')
+		deemix.listener.send('updateSettings', { settings: data.settings, spotifySettings: data.spotifySettings })
+	} catch (e: any) {
+		logger.error(e)
+	}
 }
 
 export default { eventName, cb }

@@ -103,7 +103,12 @@ const handler: ApiHandler['handler'] = async (req, res) => {
 	if (!sessionDZ[req.session.id]) sessionDZ[req.session.id] = new Deezer()
 	const dz = sessionDZ[req.session.id]
 
-	const term = String(req.query.term)
+	const term = typeof req.query.term === 'string' ? req.query.term.trim() : ''
+	if (!term) {
+		// REPAIR: previously String(undefined) searched for the literal
+		// text "undefined". Answer the empty-shape the webui expects.
+		return res.status(400).send({ ...emptyResult, ORDER: [] })
+	}
 	let results
 	try {
 		results = await dz.gw.search(term)

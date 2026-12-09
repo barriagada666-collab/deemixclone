@@ -7,12 +7,24 @@ export interface SaveSettingsData {
 	spotifySettings: SpotifySettings
 }
 
+const isPlainObject = (v: any) => typeof v === 'object' && v !== null && !Array.isArray(v)
+
 const handler: ApiHandler['handler'] = (req, res) => {
 	const deemix = req.app.get('deemix')
-	const { settings, spotifySettings }: SaveSettingsData = req.query
-	deemix.saveSettings(settings, spotifySettings)
+	// REPAIR: settings arrive as a JSON body (postToServer). The old handler
+	// read req.query, so settings/spotifySettings were the string
+	// "[object Object]" and saving over HTTP silently corrupted settings.
+	// Accept the body shape, falling back to query for legacy callers.
+	const body: SaveSettingsData = (req.body ?? {}) as SaveSettingsData
+	const { settings, spotifySettings } = { ...req.query, ...body } as SaveSettingsData
+
+	if (!isPlainObject(settings)) {
+		return res.status(400).send({ result: false, error: 'Missing settings object' })
+	}
+
+	deemix.saveSettings(settings, isPlainObject(spotifySettings) ? spotifySettings : {})
 	deemix.listener.send('updateSettings', { settings, spotifySettings })
-	res.send({ result: true })
+	return res.send({ result: true })
 }
 
 const apiHandler = { path, handler }
