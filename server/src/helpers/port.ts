@@ -13,7 +13,8 @@ export function normalizePort(portString: string): Port {
 		return portString
 	}
 
-	if (port >= 0 && port <= 65535) {  // 0 = ephemeral port
+	if (port >= 0 && port <= 65535) {
+		// 0 = ephemeral port
 		// port number
 		return port
 	}

@@ -1,5 +1,3 @@
-// @ts-expect-error
-import { Deezer } from 'deezer-js'
 import { ApiHandler } from '../../../types'
 import { sessionDZ } from '../../../app'
 import { resetLoginCredentials } from '../../../helpers/loginStorage'
@@ -14,8 +12,8 @@ const handler: ApiHandler['handler'] = (req, res) => {
 	if (req.app.get('isSingleUser')) {
 		try {
 			resetLoginCredentials()
-		} catch (e: any) {
-			// logged below via logger in helpers if needed; never fail logout
+		} catch {
+			// Never fail logout because stored credentials could not be reset.
 		}
 	}
 	res.send({ logged_out: true })

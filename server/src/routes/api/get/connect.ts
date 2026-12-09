@@ -24,8 +24,11 @@ const handler: ApiHandler['handler'] = async (req, res) => {
 	}
 
 	const isLoopback =
-		req.ip === '127.0.0.1' || req.ip === '::1' || req.ip === '::ffff:127.0.0.1' ||
-		req.socket?.remoteAddress === '127.0.0.1' || req.socket?.remoteAddress === '::1'
+		req.ip === '127.0.0.1' ||
+		req.ip === '::1' ||
+		req.ip === '::ffff:127.0.0.1' ||
+		req.socket?.remoteAddress === '127.0.0.1' ||
+		req.socket?.remoteAddress === '::1'
 
 	const result: any = {
 		update,

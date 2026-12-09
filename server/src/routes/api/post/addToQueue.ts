@@ -18,7 +18,10 @@ const handler: ApiHandler['handler'] = async (req, res) => {
 		return res.status(400).send({ result: false, error: 'Missing url' })
 	}
 
-	const url = rawUrl.split(/[\s;]+/).filter(Boolean).slice(0, 100)
+	const url = rawUrl
+		.split(/[\s;]+/)
+		.filter(Boolean)
+		.slice(0, 100)
 	if (url.length === 0) {
 		return res.status(400).send({ result: false, error: 'Missing url' })
 	}

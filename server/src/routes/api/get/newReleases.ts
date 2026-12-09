@@ -15,9 +15,9 @@ const handler: ApiHandler['handler'] = async (req, res) => {
 	// REPAIR (#6): tolerate layout changes — missing sections yield an
 	// empty (but well-formed) result instead of a crash.
 	const allSections = Array.isArray(results?.sections) ? results.sections : []
-	const music_section = allSections.find((e: any) =>
-		typeof e?.section_id === 'string' &&
-		e.section_id.includes('module_id=83718b7b-5503-4062-b8b9-3530e2e2cefa')
+	const music_section = allSections.find(
+		(e: any) =>
+			typeof e?.section_id === 'string' && e.section_id.includes('module_id=83718b7b-5503-4062-b8b9-3530e2e2cefa')
 	)
 
 	const channels = Array.isArray(music_section?.items)
@@ -47,9 +47,9 @@ const handler: ApiHandler['handler'] = async (req, res) => {
 
 	const recent = distinct.filter((x: any) => now - Date.parse(x.DIGITAL_RELEASE_DATE) < delta)
 
-	const albums = (
-		await Promise.all(recent.map((c: any) => getAlbumDetails(dz, c.ALB_ID).catch(() => null)))
-	).filter(Boolean)
+	const albums = (await Promise.all(recent.map((c: any) => getAlbumDetails(dz, c.ALB_ID).catch(() => null)))).filter(
+		Boolean
+	)
 
 	const output = {
 		data: albums,
