@@ -57,6 +57,10 @@ function createWindow() {
 	win = new BrowserWindow({
 		width: windowState.width,
 		height: windowState.height,
+		// REPAIR (responsive): below this the three-column layout
+		// (sidebar + content + download bar) cannot fit usable content.
+		minWidth: 760,
+		minHeight: 500,
 		x: windowState.x,
 		y: windowState.y,
 		useContentSize: true,
