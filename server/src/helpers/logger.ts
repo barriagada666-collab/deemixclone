@@ -24,6 +24,9 @@ const logFormat = printf(error => {
 })
 
 export const logger = createLogger({
+	// REPAIR: never kill the (Electron main) process on an uncaught error or
+	// unhandled rejection — log it and let the app keep running.
+	exitOnError: false,
 	format: combine(errors({ stack: true }), timestamp(), logFormat),
 	transports: [
 		new transports.File({
@@ -41,17 +44,21 @@ export const logger = createLogger({
 })
 
 export function removeOldLogs(logFilesNumber: number) {
-	fs.mkdirSync(logFolder, { recursive: true })
-	fs.appendFileSync(logFilename, `${os.platform()} - ${os.type()} ${os.release()} ${os.arch()}\n\n`)
-	const files = fs.readdirSync(logFolder)
-	const logs: Array<string> = []
-	files.forEach(function (file) {
-		logs.push(file.substring(0, file.length - 4))
-	})
-	logs.sort()
-	if (logs.length > logFilesNumber) {
-		for (let i = 0; i < logs.length - logFilesNumber; i++) {
-			fs.rmSync(joinPath(logFolder, logs[i] + '.log'), { force: true })
+	try {
+		fs.mkdirSync(logFolder, { recursive: true })
+		fs.appendFileSync(logFilename, `${os.platform()} - ${os.type()} ${os.release()} ${os.arch()}\n\n`)
+		const files = fs
+			.readdirSync(logFolder, { withFileTypes: true })
+			.filter(entry => entry.isFile() && entry.name.endsWith('.log'))
+			.map(entry => entry.name)
+		const logs = files.map(file => file.substring(0, file.length - 4)).sort()
+		if (logs.length > logFilesNumber) {
+			for (let i = 0; i < logs.length - logFilesNumber; i++) {
+				fs.rmSync(joinPath(logFolder, logs[i] + '.log'), { force: true })
+			}
 		}
+	} catch (e: any) {
+		// REPAIR: log cleanup must never abort server startup.
+		console.error(`removeOldLogs failed: ${e?.message ?? e}`)
 	}
 }

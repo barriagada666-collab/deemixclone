@@ -22,6 +22,16 @@ const handler: RequestHandler<ResBody, {}, {}, AnalyzeQuery> = async (req, res) 
 		}
 
 		const { term: linkToAnalyze } = req.query
+
+		// REPAIR (#11): only pass allowlisted music hosts (or spotify: URIs)
+		// to deemix.parseLink — it fetches deezer.page.link URLs itself,
+		// which would otherwise be an SSRF vector for non-loopback hosts.
+		if (!isSupportedLinkText(linkToAnalyze)) {
+			return res
+				.status(400)
+				.send({ errorMessage: 'Not supported', errorCode: 'AL02' })
+		}
+
 		const [, linkType, linkId] = await deemix.parseLink(linkToAnalyze)
 		const isTrackOrAlbum = ['track', 'album'].includes(linkType)
 
@@ -38,10 +48,27 @@ const handler: RequestHandler<ResBody, {}, {}, AnalyzeQuery> = async (req, res) 
 	} catch (error) {
 		return res
 			.status(500)
-			.send({ errorMessage: 'The server had a problem. Please try again', errorObject: error, errorCode: 'AL03' })
+			.send({ errorMessage: 'The server had a problem. Please try again', errorCode: 'AL03' })
 	}
 }
 
 const apiHandler: ApiHandler = { path, handler }
 
 export default apiHandler
+
+
+const SUPPORTED_HOSTS = ['deezer.com', 'deezer.page.link', 'open.spotify.com', 'link.tospotify.com']
+
+function isSupportedLinkText(text: unknown): boolean {
+	if (typeof text !== 'string') return false
+	const trimmed = text.trim()
+	if (trimmed.toLowerCase().startsWith('spotify:')) return true
+	try {
+		const url = new URL(trimmed)
+		if (url.protocol !== 'http:' && url.protocol !== 'https:') return false
+		const host = url.hostname.toLowerCase()
+		return SUPPORTED_HOSTS.some(domain => host === domain || host.endsWith('.' + domain))
+	} catch {
+		return false
+	}
+}

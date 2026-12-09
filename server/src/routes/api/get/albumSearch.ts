@@ -39,11 +39,16 @@ const handler: RequestHandler<{}, {}, {}, RawAlbumQuery> = async (req, res) => {
 
 	const results = await dz.gw.search_music(term, 'ALBUM', { index: start, limit: nb })
 
-	const albums = await Promise.all(results.data.map((c: any) => getAlbumDetails(dz, c.ALB_ID)))
+	// REPAIR (#6/#11): tolerate error payloads without `data`; clamp fan-out.
+	const resultList = Array.isArray(results?.data) ? results.data : []
+	const albums = await Promise.all(
+		resultList.slice(0, 30).map((c: any) => getAlbumDetails(dz, c.ALB_ID).catch(() => null))
+	)
+	const cleanAlbums = albums.filter(Boolean)
 
 	const output: AlbumResponse = {
-		data: albums,
-		total: albums.length
+		data: cleanAlbums,
+		total: cleanAlbums.length
 	}
 
 	return res.send(output)
@@ -52,17 +57,12 @@ const handler: RequestHandler<{}, {}, {}, RawAlbumQuery> = async (req, res) => {
 const apiHandler = { path, handler }
 
 function parseQuery(query: RawAlbumQuery): AlbumSearchParams {
-	let startingPoint = 0
+	// REPAIR (#11): NaN/out-of-range pagination is clamped, never passed on.
+	const parsedStart = parseInt(String(query.start), 10)
+	const startingPoint = Number.isFinite(parsedStart) && parsedStart >= 0 ? parsedStart : 0
 
-	if (typeof query.start !== 'undefined') {
-		startingPoint = parseInt(query.start)
-	}
-
-	let newNb = 30
-
-	if (typeof query.nb !== 'undefined') {
-		newNb = parseInt(query.nb)
-	}
+	const parsedNb = parseInt(String(query.nb), 10)
+	const newNb = Number.isFinite(parsedNb) && parsedNb >= 1 ? Math.min(parsedNb, 100) : 30
 
 	return {
 		term: query.term,
@@ -73,18 +73,21 @@ function parseQuery(query: RawAlbumQuery): AlbumSearchParams {
 
 async function getAlbumDetails(dz: any, albumId: string): Promise<any> {
 	const result = await dz.gw.get_album_page(albumId)
-	const output = result.DATA
+	const output = result?.DATA
+	if (!output || typeof output !== 'object') throw new Error(`Album page unavailable: ${albumId}`)
 
 	let duration = 0
-	result.SONGS.data.forEach((s: any) => {
-		if ('DURATION' in s) {
-			duration += parseInt(s.DURATION)
+	const songs = Array.isArray(result?.SONGS?.data) ? result.SONGS.data : []
+	songs.forEach((s: any) => {
+		if (s && 'DURATION' in s) {
+			const seconds = parseInt(s.DURATION, 10)
+			if (Number.isFinite(seconds)) duration += seconds
 		}
 	})
 
 	output.DURATION = duration
-	output.NUMBER_TRACK = result.SONGS.total
-	output.LINK = `https://deezer.com/album/${output.ALB_ID}`
+	output.NUMBER_TRACK = result?.SONGS?.total ?? songs.length
+	output.LINK = `https://deezer.com/album/${output.ALB_ID ?? albumId}`
 
 	return output
 }

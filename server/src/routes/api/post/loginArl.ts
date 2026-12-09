@@ -1,7 +1,7 @@
 import { RequestHandler } from 'express'
 // @ts-expect-error
 import { Deezer } from 'deezer-js'
-import { sessionDZ } from '../../../app'
+import { sessionDZ, sanitizeUser, sanitizeUsers } from '../../../app'
 import { ApiHandler } from '../../../types'
 import { logger } from '../../../helpers/logger'
 import { saveLoginCredentials, resetLoginCredentials } from '../../../helpers/loginStorage'
@@ -31,15 +31,15 @@ const handler: RequestHandler<{}, {}, RawLoginArlBody, {}> = async (req, res, _)
 		return res.status(400).send()
 	}
 
-	if (!req.body.arl) {
+	if (typeof req.body.arl !== 'string' || !req.body.arl.trim()) {
 		return res.status(400).send()
 	}
 
 	const loginParams: (string | number)[] = [req.body.arl]
 
-	// TODO Handle the child === 0 case, don't want to rely on the login_via_arl default param (it may change in the
-	//  future)
-	if (req.body.child) {
+	// REPAIR: child=0 (default account) is now honoured explicitly instead
+	// of being dropped by the truthiness check.
+	if (req.body.child !== undefined && req.body.child !== null) {
 		loginParams.push(req.body.child)
 	}
 
@@ -62,17 +62,20 @@ const handler: RequestHandler<{}, {}, RawLoginArlBody, {}> = async (req, res, _)
 		response = await testDz.login_via_arl(...loginParams)
 	}
 	if (response === LoginStatus.FAILED) sessionDZ[req.session.id] = new Deezer()
-	if (!(await deemix.isDeezerAvailable())) response = LoginStatus.NOT_AVAILABLE
+	// REPAIR: isDeezerAvailable returns 'yes'|'no'|'no-network' (always
+	// truthy) — the old `!await` check never fired. Compare explicitly.
+	if ((await deemix.isDeezerAvailable()) !== 'yes') response = LoginStatus.NOT_AVAILABLE
 	const returnValue = {
 		status: response,
 		arl: req.body.arl,
-		user: dz.current_user,
-		childs: dz.childs,
+		// REPAIR (#14): strip license_token/internal fields before sending.
+		user: sanitizeUser(dz.current_user),
+		childs: sanitizeUsers(dz.childs),
 		currentChild: dz.selected_account
 	}
 
 	if (response !== LoginStatus.NOT_AVAILABLE && response !== LoginStatus.FAILED) {
-		deemix.startQueue(dz)
+		void deemix.startQueue(dz).catch((e: any) => logger.error(e))
 		if (isSingleUser)
 			saveLoginCredentials({
 				accessToken: null,

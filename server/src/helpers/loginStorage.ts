@@ -20,7 +20,12 @@ export function loadLoginCredentials() {
 	if (!fs.existsSync(configFolder + 'login.json')) resetLoginCredentials()
 
 	try {
-		loginData = JSON.parse(fs.readFileSync(configFolder + 'login.json').toString())
+		const parsed = JSON.parse(fs.readFileSync(configFolder + 'login.json').toString())
+		// REPAIR: null/array/scalar JSON used to poison loginData forever.
+		loginData =
+			parsed && typeof parsed === 'object' && !Array.isArray(parsed)
+				? { accessToken: parsed.accessToken ?? null, arl: parsed.arl ?? null }
+				: JSON.parse(JSON.stringify(DEFAULTS))
 	} catch (e: any) {
 		if (e.name === 'SyntaxError') resetLoginCredentials()
 	}
@@ -35,11 +40,11 @@ export function saveLoginCredentials(newLogin: LoginFile) {
 	if (newLogin.arl) loginData.arl = newLogin.arl
 	if (newLogin.accessToken) loginData.accessToken = newLogin.accessToken
 	fs.mkdirSync(configFolder, { recursive: true })
-	fs.writeFileSync(configFolder + 'login.json', JSON.stringify(loginData, null, 2))
+	fs.writeFileSync(configFolder + 'login.json', JSON.stringify(loginData, null, 2), { mode: 0o600 })
 }
 
 export function resetLoginCredentials() {
 	fs.mkdirSync(configFolder, { recursive: true })
-	fs.writeFileSync(configFolder + 'login.json', JSON.stringify(DEFAULTS, null, 2))
+	fs.writeFileSync(configFolder + 'login.json', JSON.stringify(DEFAULTS, null, 2), { mode: 0o600 })
 	loginData = JSON.parse(JSON.stringify(DEFAULTS))
 }

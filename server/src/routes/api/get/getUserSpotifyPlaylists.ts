@@ -18,14 +18,22 @@ const handler: ApiHandler['handler'] = async (req, res) => {
 			return
 		}
 		playlists = playlists.body
-		let playlistList = playlists.items
-		while (playlists.next) {
-			const regExec = /offset=(\d+)&limit=(\d+)/g.exec(playlists.next)
-			const offset = regExec![1]
-			const limit = regExec![2]
+		let playlistList = Array.isArray(playlists?.items) ? playlists.items : []
+		// REPAIR (#16): page cap + non-advancing offset guard.
+		let pages = 0
+		let lastOffset = -1
+		while (playlists?.next && pages < 50) {
+			const regExec = /offset=(\d+)&limit=(\d+)/.exec(playlists.next)
+			if (!regExec) break
+			const offset = regExec[1]
+			const limit = regExec[2]
+			if (Number(offset) <= lastOffset) break
+			lastOffset = Number(offset)
+			pages++
 			const newPlaylists = await sp.getUserPlaylists(username, { offset, limit })
 			playlists = newPlaylists.body
-			playlistList = playlistList.concat(playlists.items)
+			const nextItems = Array.isArray(playlists?.items) ? playlists.items : []
+			playlistList = playlistList.concat(nextItems)
 		}
 		playlistList.forEach((playlist: any) => {
 			data.push(deemix.plugins.spotify._convertPlaylistStructure(playlist))

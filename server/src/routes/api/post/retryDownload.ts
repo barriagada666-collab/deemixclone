@@ -11,22 +11,30 @@ const handler: ApiHandler['handler'] = async (req, res) => {
 	const deemix = req.app.get('deemix')
 	const dz = sessionDZ[req.session.id]
 
-	const uuid = req.body.uuid
+	// REPAIR (#3/#11): validate uuid shape before splitting/dereferencing,
+	// and fix the `data.lenght` typo that made the Spotify retry branch dead.
+	const uuid = req.body?.uuid
+	if (typeof uuid !== 'string' || !uuid.includes('_')) {
+		return res.status(400).send({ result: false, error: 'Invalid uuid' })
+	}
 	const data = uuid.split('_')
 	let url = ''
 	let bitrate = 0
-	if (data.lenght === 4) {
+	if (data.length === 4) {
 		if (data[0] === 'spotify') {
 			url = `https://open.spotify.com/${data[1]}/${data[2]}`
 			bitrate = Number(data[3])
 		}
 	} else {
-		if (data[0] === 'playlist' && data[1].endsWith('_top_track')) {
+		if (data[0] === 'playlist' && data[1] && data[1].endsWith('_top_track')) {
 			data[0] = 'artist'
 			data[1] = data[1].replace('_top_track', '/top_track')
 		}
 		url = `https://www.deezer.com/${data[0]}/${data[1]}`
 		bitrate = Number(data[2])
+	}
+	if (!url || !Number.isFinite(bitrate)) {
+		return res.status(400).send({ result: false, error: 'Invalid uuid' })
 	}
 	let obj: any
 
