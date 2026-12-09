@@ -21,6 +21,6 @@ function findRepoRoot(): string {
 	return path.resolve(path.join(__dirname, '..', '..'))
 }
 
-export const ROOT_DIR = findRepoRoot()
+const ROOT_DIR = findRepoRoot()
 export const WEBUI_DIR = path.join(ROOT_DIR, 'webui', 'public')
 export const GUI_PACKAGE = path.join(ROOT_DIR, 'package.json')
