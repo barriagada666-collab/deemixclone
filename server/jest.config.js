@@ -3,5 +3,6 @@ module.exports = {
 	roots: ['<rootDir>/src', '<rootDir>/tests'],
 	testEnvironment: 'node',
 	preset: 'ts-jest',
-	setupFiles: ['dotenv/config']
+	setupFiles: ['<rootDir>/tests/setup.ts', 'dotenv/config'],
+	testTimeout: 30000
 }

@@ -72,25 +72,38 @@ export class DeemixServer {
 		registerApis(this.app)
 
 		/* === Fallback === */
+		// Resolve a request path inside WEBUI_DIR only. The previous code did
+		// `path.join(WEBUI_DIR, req.url.slice(...))`, which allowed `../`
+		// sequences to escape the webui folder (path traversal).
+		const serveWebuiFile = (relative: string) => (_req: any, res: any) => {
+			let decoded: string
+			try {
+				decoded = decodeURIComponent(relative)
+			} catch {
+				return res.status(400).send('Bad request')
+			}
+			const resolved = path.resolve(WEBUI_DIR, '.' + decoded)
+			if (resolved !== WEBUI_DIR && !resolved.startsWith(WEBUI_DIR + path.sep)) {
+				return res.status(403).send('Forbidden')
+			}
+			return res.sendFile(resolved, (err: any) => {
+				if (err && !res.headersSent) res.status(404).send('Not found')
+			})
+		}
 		this.app.get('*/favicon.ico', (_, res) => {
 			res.sendFile(path.join(WEBUI_DIR, 'favicon.ico'))
 		})
-		this.app.get('*/js/*', (req, res) => {
-			const link = req.url.substr(req.url.indexOf('/js/'))
-			res.sendFile(path.join(WEBUI_DIR, link))
-		})
-		this.app.get('*/fonts/*', (req, res) => {
-			const link = req.url.substr(req.url.indexOf('/fonts/'))
-			res.sendFile(path.join(WEBUI_DIR, link))
-		})
-		this.app.get('*/res/*', (req, res) => {
-			const link = req.url.substr(req.url.indexOf('/res/'))
-			res.sendFile(path.join(WEBUI_DIR, link))
-		})
+		this.app.get('*/js/*', (req, res) => serveWebuiFile(req.url.slice(req.url.indexOf('/js/')))(req, res))
+		this.app.get('*/fonts/*', (req, res) => serveWebuiFile(req.url.slice(req.url.indexOf('/fonts/')))(req, res))
+		this.app.get('*/res/*', (req, res) => serveWebuiFile(req.url.slice(req.url.indexOf('/res/')))(req, res))
 		this.app.get('*', (req, res) => {
-			console.log(req.url)
-			fs.readFile(path.join(WEBUI_DIR, 'index.ejs'), (_, html) => {
-				res.send(ejs.render(html.toString(), { locationBase: this.locationBase }))
+			logger.debug(req.url)
+			fs.readFile(path.join(WEBUI_DIR, 'index.ejs'), (err, html) => {
+				if (err) {
+					logger.error(`WebUI index.ejs not found (build the webui first): ${err.message}`)
+					return res.status(500).send('WebUI not built. Run `yarn build-webui` first.')
+				}
+				return res.send(ejs.render(html.toString(), { locationBase: this.locationBase }))
 			})
 		})
 
@@ -121,5 +134,14 @@ export class DeemixServer {
 
 		/* === Remove Old logs files === */
 		removeOldLogs(5)
+	}
+
+	/** Graceful shutdown: stop accepting connections and close websockets. */
+	async close(): Promise<void> {
+		for (const client of this.wss.clients) client.terminate()
+		await new Promise<void>(resolve => this.wss.close(() => resolve()))
+		if (this.server.listening) {
+			await new Promise<void>(resolve => this.server.close(() => resolve()))
+		}
 	}
 }

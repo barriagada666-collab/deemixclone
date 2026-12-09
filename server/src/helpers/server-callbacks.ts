@@ -14,16 +14,23 @@ export function getErrorCb(port: number | string | boolean) {
 		}
 
 		const bind = typeof port === 'string' ? 'Pipe ' + port : 'Port ' + port
+		// Under Electron, process.exit() would kill the GUI abruptly; log the
+		// friendly message and let the main process surface the failure.
+		const inElectron = !!process.versions.electron
+		const fail = (message: string) => {
+			logger.error(message)
+			if (!inElectron) process.exit(1)
+		}
 
 		// handle specific listen errors with friendly messages
 		switch (error.code) {
 			case 'EACCES': {
-				logger.error(bind + ' requires elevated privileges')
-				process.exit(1)
+				fail(bind + ' requires elevated privileges')
+				break
 			}
 			case 'EADDRINUSE': {
-				logger.error(bind + ' is already in use')
-				process.exit(1)
+				fail(bind + ' is already in use')
+				break
 			}
 			default:
 				throw error

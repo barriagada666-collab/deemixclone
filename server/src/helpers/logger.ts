@@ -1,19 +1,25 @@
 import fs from 'fs'
 import { join as joinPath } from 'path'
 import os from 'os'
-import dateFormat from 'dateformat'
 import { createLogger, format, transports } from 'winston'
 // @ts-expect-error
 import deemix from 'deemix'
 const { combine, timestamp, errors, colorize, printf } = format
 
 const logFolder: string = joinPath(deemix.utils.localpaths.getConfigFolder(), 'logs')
-const logFilename = joinPath(logFolder, `${dateFormat(new Date(), 'yyyy-mm-dd-HH.MM.ss')}.log`)
+
+// Replaces the (ESM-only) `dateformat` dependency with native formatting,
+// keeping the historical `yyyy-mm-dd-HH.MM.ss` log filename shape.
+function logTimestamp(d = new Date()): string {
+	const p = (n: number) => String(n).padStart(2, '0')
+	return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}-${p(d.getHours())}.${p(d.getMinutes())}.${p(d.getSeconds())}`
+}
+const logFilename = joinPath(logFolder, `${logTimestamp()}.log`)
 
 const logFormat = printf(error => {
 	const { level, message, timestamp, stack } = error
 	let result = `${timestamp} [${level}] ${message}`
-	if (stack && !message.startsWith('uncaughtException')) result += '\n' + stack + '\n'
+	if (stack && !String(message).startsWith('uncaughtException')) result += '\n' + stack + '\n'
 	return result
 })
 
@@ -35,7 +41,7 @@ export const logger = createLogger({
 })
 
 export function removeOldLogs(logFilesNumber: number) {
-	if (!fs.existsSync(logFolder)) fs.mkdirSync(logFolder, { recursive: true })
+	fs.mkdirSync(logFolder, { recursive: true })
 	fs.appendFileSync(logFilename, `${os.platform()} - ${os.type()} ${os.release()} ${os.arch()}\n\n`)
 	const files = fs.readdirSync(logFolder)
 	const logs: Array<string> = []
@@ -45,7 +51,7 @@ export function removeOldLogs(logFilesNumber: number) {
 	logs.sort()
 	if (logs.length > logFilesNumber) {
 		for (let i = 0; i < logs.length - logFilesNumber; i++) {
-			fs.unlinkSync(joinPath(logFolder, logs[i] + '.log'))
+			fs.rmSync(joinPath(logFolder, logs[i] + '.log'), { force: true })
 		}
 	}
 }

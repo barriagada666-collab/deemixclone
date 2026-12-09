@@ -1,11 +1,29 @@
 # deemix-gui
-An electron app that wraps deemix-webui and lets you use the deemix-js library
+An electron app that wraps deemix-webui and lets you use the deemix-js library.
 
-## Downloads
-Downloads are available [here](https://www.reddit.com/r/deemix/comments/hmrhhs/download_links/)
+Modernized (2026): Electron 39, Node 22, TypeScript 5.9, Express 4.22,
+Vue 2.7 (latest Vue 2 release, with native Composition API), Rollup 2.79 +
+esbuild 0.25, Jest 29, ESLint 8. See [AUDIT.md](AUDIT.md) for the full
+audit (bugs fixed, security fixes, dependency upgrades and verification).
+
+## Downloads (zero-dependency artifacts)
+End users need **no Node.js install** for any of these:
+
+| Artifact | Command | Notes |
+| --- | --- | --- |
+| Standalone server (Linux/Windows/macOS) | `yarn dist-server` | Single binary per platform with Node 22 embedded (`@yao-pkg/pkg`), plus xz-ultra compressed copies. |
+| macOS universal app | `yarn dist-mac-universal` | One **x64+arm64 universal** `.app` in an LZMA-compressed (ULFO) DMG, built with `compression: maximum`. Unsigned (right-click → Open on first launch). |
+| Windows portable | `yarn dist-win-portable` | Single portable `.exe` (NSIS LZMA, maximum compression), no installation. Building on macOS/Linux needs Wine for the NSIS stub; the GitLab CI windows job builds it without Wine. |
+| Windows installer / Linux AppImage+deb | `yarn dist` | Standard electron-builder targets. |
+
+CI (`.gitlab-ci.yml`) builds all of the above on GitLab: cross-compiled
+server binaries from Linux, Electron Linux, Windows portable on a Windows
+runner, and the macOS universal DMG on a self-hosted `macos` runner
+(GitLab SaaS has no macOS runners).
 
 ## Running from source
-You need to use nodejs 16.x, using `yarn` is recommended.
+You need Node **>= 20** and yarn 1.x. Using `yarn` classic is recommended
+(it is what the lockfiles are for).
 
 If you're using git to get this repo you should use `git submodule update --init --recursive` as well. If you're just downloading the archive.zip, make sure you download and extract deemix-webui into the webui folder.
 
@@ -25,10 +43,26 @@ git clone https://gitlab.com/RemixDev/deemix-gui.git . && git submodule update -
 
 You can change the default port by setting the environment variable `PORT` to any other number before starting the app.
 
+### Environment variables
+| Variable | Purpose |
+| --- | --- |
+| `PORT` / `DEEMIX_SERVER_PORT` | Server port (default 6595) |
+| `DEEMIX_SESSION_SECRET` | Session cookie secret. If unset, a random per-process secret is generated (logins won't survive a restart). |
+| `DEEMIX_SINGLE_USER` | `1`/`true` to enable single-user mode (equivalent to `--singleuser`) |
+| `DEEMIX_DATA_DIR` | deemix data/config directory override (used by the test suite for isolation) |
+| `DEEMIX_LIVE_TESTS=1` | Also run tests that talk to the live Deezer API (needs network; login tests need a real `DEEZER_ARL`) |
+
 ## Building the app
 To build the app you need to have git installed and the repo cloned with `git`.
 Make sure you've installed the dependencies for all packages (the root folder, `server` and `webui`).
-Then from the root folder run `yarn dist` to make a distributable package for your current OS or `yarn dist-server` to make an executable for only the server.
+Then from the root folder run `yarn dist` to make a distributable package for your current OS or `yarn dist-server` to make an executable for only the server (zero-dependency, Node embedded).
+
+## Testing
+```sh
+yarn --cwd server test   # 7 suites (live Deezer tests are opt-in, see above)
+yarn --cwd webui test    # 4 suites
+yarn --cwd server lint && yarn --cwd server tsc-check
+```
 
 ## Feature requests
 Before asking for a feature make sure it isn't an already open issue on the repo

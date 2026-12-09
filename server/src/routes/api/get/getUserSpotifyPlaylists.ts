@@ -13,7 +13,7 @@ const handler: ApiHandler['handler'] = async (req, res) => {
 		let playlists
 		try {
 			playlists = await sp.getUserPlaylists(username)
-		} catch (e) {
+		} catch {
 			res.send({ error: 'wrongSpotifyUsername', username })
 			return
 		}

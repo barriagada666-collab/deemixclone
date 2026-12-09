@@ -1,3 +1,4 @@
+import crypto from 'crypto'
 import type { Application } from 'express'
 import express from 'express'
 import logger from 'morgan'
@@ -5,6 +6,7 @@ import cookieParser from 'cookie-parser'
 import session from 'express-session'
 
 import { WEBUI_DIR } from './helpers/paths'
+import { logger as winstonLogger } from './helpers/logger'
 
 const MemoryStore = require('memorystore')(session)
 
@@ -14,20 +16,55 @@ declare module 'express-session' {
 	}
 }
 
+// The session secret used to be hardcoded in source ("Shoo, its a secret!"),
+// which let anyone forge session cookies for any deployment. Prefer an
+// explicit env var; otherwise generate an ephemeral per-process secret
+// (sessions simply do not survive a restart, same as the in-memory store).
+function resolveSessionSecret(): string {
+	if (process.env.DEEMIX_SESSION_SECRET) return process.env.DEEMIX_SESSION_SECRET
+	winstonLogger.warn(
+		'DEEMIX_SESSION_SECRET is not set; using an ephemeral session secret (logins will not survive a restart)'
+	)
+	return crypto.randomBytes(32).toString('hex')
+}
+
 export function registerMiddlewares(app: Application) {
-	app.use(express.json())
-	app.use(express.urlencoded({ extended: false }))
+	app.use(express.json({ limit: '1mb' }))
+	app.use(express.urlencoded({ extended: false, limit: '1mb' }))
 	app.use(cookieParser())
 	app.use(
+		// @ts-expect-error express-session 1.18 types mismatch app.use overloads
 		session({
 			store: new MemoryStore({
 				checkPeriod: 86400000 // prune expired entries every 24h
 			}),
-			secret: 'U2hoLCBpdHMgYSBzZWNyZXQh',
-			resave: true,
-			saveUninitialized: true
+			secret: resolveSessionSecret(),
+			resave: false,
+			// Handlers keep per-session Deezer objects in a module-level map
+			// keyed by session id, so the cookie must be issued on first hit.
+			saveUninitialized: true,
+			cookie: {
+				httpOnly: true,
+				sameSite: 'lax',
+				// The server is plain HTTP on localhost by default; only mark
+				// the cookie Secure when explicitly serving over HTTPS.
+				secure: process.env.DEEMIX_COOKIE_SECURE === 'true'
+			}
 		})
 	)
+
+	// Minimal security headers (avoids a helmet dependency for 4 headers).
+	app.use((_, res, next) => {
+		res.setHeader('X-Content-Type-Options', 'nosniff')
+		res.setHeader('X-Frame-Options', 'DENY')
+		res.setHeader('Referrer-Policy', 'no-referrer')
+		res.setHeader(
+			'Content-Security-Policy',
+			"default-src 'self' 'unsafe-inline' 'unsafe-eval' data: blob: https: ws: wss:; img-src 'self' data: blob: https:; media-src 'self' blob: https:"
+		)
+		next()
+	})
+
 	app.use(express.static(WEBUI_DIR))
 
 	if (process.env.NODE_ENV === 'development') {

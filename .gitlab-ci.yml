@@ -1,0 +1,81 @@
+# deemix-gui release pipeline
+# Artifacts are "zero-dependency" for the end user:
+#  - dist-server: single Node-22 binaries (pkg embeds the runtime) for
+#    Linux / Windows / macOS x64+arm64 -- no Node install needed.
+#  - Electron builds: the app bundles its own Chromium+Node, compressed
+#    with electron-builder `compression: maximum` (+ ULFO dmg on macOS).
+stages: [test, build]
+
+variables:
+  GIT_SUBMODULE_STRATEGY: recursive
+
+test:linux:
+  stage: test
+  image: node:22-bookworm
+  script:
+    - corepack enable
+    - yarn install-all-dev --network-concurrency 4
+    - yarn --cwd server build
+    - yarn --cwd server tsc-check || npx --prefix server tsc --noEmit -p server/tsconfig.json
+    - yarn --cwd server test
+    - yarn --cwd webui build
+    - yarn --cwd webui test
+  artifacts:
+    expire_in: 1 week
+    paths: [server/dist, webui/public/js]
+
+# Cross-compiles every standalone server binary from one Linux runner.
+build:server-binaries:
+  stage: build
+  image: node:22-bookworm
+  script:
+    - corepack enable
+    - yarn install-all-dev --network-concurrency 4
+    - yarn dist-server
+  artifacts:
+    name: deemix-server-binaries-$CI_COMMIT_SHORT_SHA
+    expire_in: 1 month
+    paths: [dist/]
+
+build:electron-linux:
+  stage: build
+  image: node:22-bookworm
+  script:
+    - corepack enable
+    - apt-get update && apt-get install -y --no-install-recommends fakeroot rpm
+    - yarn install-all-dev --network-concurrency 4
+    - yarn dist
+  artifacts:
+    name: deemix-gui-linux-$CI_COMMIT_SHORT_SHA
+    expire_in: 1 month
+    paths: [dist/]
+
+# Windows portable single exe. Runs on GitLab SaaS Windows runners; on macOS
+# this same command needs Wine for the NSIS stub (see README).
+build:electron-windows-portable:
+  stage: build
+  tags: [saas-windows-medium-amd64]
+  script:
+    - yarn install-all-dev
+    - yarn dist-win-portable
+  artifacts:
+    name: deemix-gui-windows-portable-$CI_COMMIT_SHORT_SHA
+    expire_in: 1 month
+    paths: [dist/]
+  rules:
+    - if: $CI_COMMIT_TAG
+
+# Universal (x64+arm64) .app in an ULFO-compressed dmg. GitLab SaaS has no
+# macOS runners: assign a self-hosted macOS runner with tag `macos`.
+build:electron-mac-universal:
+  stage: build
+  tags: [macos]
+  script:
+    - yarn install-all-dev
+    - yarn dist-mac-universal
+  artifacts:
+    name: deemix-gui-mac-universal-$CI_COMMIT_SHORT_SHA
+    expire_in: 1 month
+    paths: [dist/]
+  rules:
+    - if: $CI_COMMIT_TAG

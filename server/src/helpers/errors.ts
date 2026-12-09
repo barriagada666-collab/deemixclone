@@ -1,6 +1,6 @@
 const { TrackFormats } = require('deezer-js')
 
-const bitrateLabels = {
+const bitrateLabels: Record<number, string> = {
 	[TrackFormats.MP4_RA3]: '360 HQ',
 	[TrackFormats.MP4_RA2]: '360 MQ',
 	[TrackFormats.MP4_RA1]: '360 LQ',

@@ -1,5 +1,8 @@
 const { app, BrowserWindow, ipcMain, shell, dialog, Menu, MenuItem } = require('electron')
-const contextMenu = require('electron-context-menu')
+// electron-context-menu v4 is ESM: require() yields a namespace object
+// whose callable is the default export (v3 exported the function directly).
+const contextMenuModule = require('electron-context-menu')
+const contextMenu = contextMenuModule.default || contextMenuModule
 const WindowStateManager = require('electron-window-state-manager')
 const path = require('path')
 const os = require('os')
@@ -8,102 +11,167 @@ const { hideBin } = require('yargs/helpers')
 const argv = yargs(hideBin(process.argv)).options({
 	port: { type: 'string', default: '6595' },
 	host: { type: 'string', default: '127.0.0.1' },
-  dev: { type: 'boolean', default: false}
+	dev: { type: 'boolean', default: false }
 }).argv
-const { DeemixServer }= require('./server/dist/app.js')
+const { DeemixServer } = require('./server/dist/app.js')
 
-const PORT = process.env.DEEMIX_SERVER_PORT || argv.port
+// Single-instance lock: a second launch focuses the existing window instead
+// of fighting over the port/queue files (the old code only had a comment).
+const gotLock = app.requestSingleInstanceLock()
+if (!gotLock) {
+	app.quit()
+	process.exit(0)
+}
+
+function normalizePortInput(value) {
+	const port = Number.parseInt(value, 10)
+	return Number.isInteger(port) && port >= 1 && port <= 65535 ? String(port) : '6595'
+}
+
+const PORT = normalizePortInput(process.env.DEEMIX_SERVER_PORT || argv.port)
 process.env.DEEMIX_SERVER_PORT = PORT
 process.env.DEEMIX_HOST = argv.host
 
 const server = new DeemixServer(argv.host, PORT, '/', false)
 server.init()
 
-let win
-const windowState = new WindowStateManager('mainWindow', {
-  defaultWidth: 800,
-  defaultHeight: 600
-})
+const SERVER_ORIGIN = `http://${argv.host}:${PORT}`
 
-function createWindow () {
-  win = new BrowserWindow({
-    width: windowState.width,
-    height: windowState.height,
-    x: windowState.x,
-    y: windowState.y,
-    useContentSize: true,
-    autoHideMenuBar: true,
-    icon: path.join(__dirname, os.platform() === 'win32' ? 'build/icon.ico' : 'build/64x64.png'),
-    webPreferences: {
-      preload: path.join(__dirname, 'preload.js')
-    }
-  })
-
-  win.setMenu(null)
-
-  if (argv.dev){
-    const menu = new Menu()
-    menu.append(new MenuItem({
-      label: 'DevTools',
-      submenu: [
-        { role: 'reload', accelerator: 'f5', click: () => { win.reload() } },
-        { role: 'devtools', accelerator: 'f12', click: () => { win.webContents.toggleDevTools() } }
-      ]
-    }))
-    Menu.setApplicationMenu(menu)
-  }
-
-  // Open links in external browser
-  win.webContents.on('new-window', function(e, url) {
-    e.preventDefault()
-    shell.openExternal(url)
-  })
-
-  win.loadURL(`http://${argv.host}:${PORT}`)
-
-  if (windowState.maximized) {
-    win.maximize();
-  }
-
-  win.on('close', (event)=>{
-    windowState.saveState(win);
-		if (server.deemixApp.getSettings().settings.clearQueueOnExit){
-			server.deemixApp.cancelAllDownloads()
-		}
-  })
+function isSafeExternalUrl(rawUrl) {
+	try {
+		const url = new URL(rawUrl)
+		// Only http(s): never hand file:, smb:, or custom-scheme URLs to the OS.
+		return url.protocol === 'http:' || url.protocol === 'https:'
+	} catch {
+		return false
+	}
 }
 
+let win = null
+const windowState = new WindowStateManager('mainWindow', {
+	defaultWidth: 1100,
+	defaultHeight: 800
+})
+
+function createWindow() {
+	win = new BrowserWindow({
+		width: windowState.width,
+		height: windowState.height,
+		x: windowState.x,
+		y: windowState.y,
+		useContentSize: true,
+		autoHideMenuBar: true,
+		icon: path.join(__dirname, os.platform() === 'win32' ? 'build/icon.ico' : 'build/64x64.png'),
+		webPreferences: {
+			preload: path.join(__dirname, 'preload.js'),
+			// Explicit hardening (were implicit defaults in Electron 22):
+			contextIsolation: true,
+			nodeIntegration: false,
+			sandbox: true,
+			webSecurity: true
+		}
+	})
+
+	win.setMenu(null)
+
+	if (argv.dev) {
+		const menu = new Menu()
+		menu.append(
+			new MenuItem({
+				label: 'DevTools',
+				submenu: [
+					{ role: 'reload', accelerator: 'f5', click: () => win.reload() },
+					{ role: 'devtools', accelerator: 'f12', click: () => win.webContents.toggleDevTools() }
+				]
+			})
+		)
+		Menu.setApplicationMenu(menu)
+	}
+
+	// Modern replacement for the removed 'new-window' event: deny new windows,
+	// hand validated http(s) links to the user's browser.
+	win.webContents.setWindowOpenHandler(({ url }) => {
+		if (isSafeExternalUrl(url)) shell.openExternal(url)
+		return { action: 'deny' }
+	})
+
+	// The renderer must never navigate away from the local deemix server
+	// (top-level navigation to arbitrary sites / local files is blocked;
+	// SPA route changes are same-origin and unaffected).
+	win.webContents.on('will-navigate', (event, url) => {
+		if (!url.startsWith(SERVER_ORIGIN)) {
+			event.preventDefault()
+			if (isSafeExternalUrl(url)) shell.openExternal(url)
+		}
+	})
+
+	win.loadURL(SERVER_ORIGIN)
+
+	if (windowState.maximized) {
+		win.maximize()
+	}
+
+	win.on('close', () => {
+		try {
+			windowState.saveState(win)
+			if (server.deemixApp.getSettings().settings.clearQueueOnExit) {
+				server.deemixApp.cancelAllDownloads()
+			}
+		} catch (error) {
+			// Never block quit on a settings/queue error while closing.
+			console.error('Error during window close:', error)
+		}
+	})
+}
+
+app.on('second-instance', () => {
+	if (win) {
+		if (win.isMinimized()) win.restore()
+		win.focus()
+	}
+})
+
 app.whenReady().then(() => {
-  createWindow()
-  contextMenu({
-    showLookUpSelection: false,
-    showSearchWithGoogle: false,
-    showInspectElement: false
-  })
+	createWindow()
+	try {
+		contextMenu({
+			showLookUpSelection: false,
+			showSearchWithGoogle: false,
+			showInspectElement: !!argv.dev
+		})
+	} catch (error) {
+		// A broken context menu must never take the whole app down.
+		console.error('Failed to install context menu:', error)
+	}
 
-  // Only one istance per time
-  app.on('activate', () => {
-    if (BrowserWindow.getAllWindows().length === 0) {
-      createWindow()
-    }
-  })
+	app.on('activate', () => {
+		if (BrowserWindow.getAllWindows().length === 0) {
+			createWindow()
+		}
+	})
 })
 
-app.on('window-all-closed', () => {
-  if (process.platform !== 'darwin') {
-    app.quit()
-  }
+app.on('window-all-closed', async () => {
+	if (process.platform !== 'darwin') {
+		await server.close().catch(() => {})
+		app.quit()
+	}
 })
 
-ipcMain.on('openDownloadsFolder', (event)=>{
-  const { downloadLocation } = server.deemixApp.getSettings().settings
-  shell.openPath(downloadLocation)
+ipcMain.on('openDownloadsFolder', event => {
+	if (!win || event.sender !== win.webContents) return
+	const { downloadLocation } = server.deemixApp.getSettings().settings
+	if (typeof downloadLocation === 'string' && downloadLocation) {
+		shell.openPath(downloadLocation).catch(() => {})
+	}
 })
 
-ipcMain.on('selectDownloadFolder', async (event, downloadLocation)=>{
-  let path = await dialog.showOpenDialog(win, {
-    defaultPath: downloadLocation,
-    properties: ["openDirectory", "createDirectory"]
-  })
-  if (path.filePaths[0]) win.webContents.send("downloadFolderSelected", path.filePaths[0])
+ipcMain.on('selectDownloadFolder', async (event, downloadLocation) => {
+	if (!win || event.sender !== win.webContents) return
+	const result = await dialog.showOpenDialog(win, {
+		defaultPath: typeof downloadLocation === 'string' && downloadLocation ? downloadLocation : undefined,
+		properties: ['openDirectory', 'createDirectory']
+	})
+	// `path` here used to shadow the imported path module (`let path = ...`).
+	if (result.filePaths[0]) win.webContents.send('downloadFolderSelected', result.filePaths[0])
 })

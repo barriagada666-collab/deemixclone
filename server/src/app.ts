@@ -3,7 +3,6 @@ import { sep } from 'path'
 import { v4 as uuidv4 } from 'uuid'
 // @ts-expect-error
 import deemix from 'deemix'
-import got from 'got'
 import { Settings, Listener } from './types'
 import { NotLoggedIn, CantStream } from './helpers/errors'
 
@@ -22,8 +21,67 @@ export const getArlFromAccessToken = deemix.utils.deezer.getArlFromAccessToken
 export const configFolder: string = deemix.utils.localpaths.getConfigFolder()
 export const defaultSettings: Settings = deemix.settings.DEFAULTS
 export const deemixVersion = require('../node_modules/deemix/package.json').version
-const currentVersionTemp = JSON.parse(String(fs.readFileSync(GUI_PACKAGE))).version
-export const currentVersion = currentVersionTemp === '0.0.0' ? 'continuous' : currentVersionTemp
+
+function readGuiVersion(): string {
+	try {
+		const version = JSON.parse(String(fs.readFileSync(GUI_PACKAGE))).version
+		return version === '0.0.0' ? 'continuous' : version
+	} catch {
+		return 'continuous'
+	}
+}
+export const currentVersion = readGuiVersion()
+
+/** mkdir -p without the existsSync/mkdirSync race. */
+export function ensureDir(dir: string) {
+	fs.mkdirSync(dir, { recursive: true })
+}
+
+/** Unlink that never throws when the file is already gone. */
+export function safeUnlink(file: string) {
+	fs.rmSync(file, { force: true })
+}
+
+/** Native fetch (Node >= 18) with an overall timeout. Replaces `got`. */
+async function fetchText(url: string, headers?: Record<string, string>): Promise<string> {
+	const response = await fetch(url, {
+		headers,
+		redirect: 'follow',
+		signal: AbortSignal.timeout(15_000)
+	})
+	if (!response.ok) throw new Error(`GET ${url} failed with HTTP ${response.status}`)
+	return response.text()
+}
+
+export interface ParsedVersion {
+	year: number
+	month: number
+	day: number
+	revision: number
+	commit: string
+}
+
+/** Pure parser for `<year>.<month>.<day>-r<revision>.<commit>` versions. */
+export function parseVersionString(version: string | null): ParsedVersion | null {
+	if (version === null || version === 'continuous' || version === 'NotFound') return null
+	const match = version.match(/^(\d+)\.(\d+)\.(\d+)-r(\d+)\.(.+)$/)
+	if (!match) return null
+	return {
+		year: parseInt(match[1], 10),
+		month: parseInt(match[2], 10),
+		day: parseInt(match[3], 10),
+		revision: parseInt(match[4], 10),
+		commit: match[5] || ''
+	}
+}
+
+/** Pure version comparison: a > b, b > a, 0 when indistinguishable from the strings. */
+export function compareVersions(a: ParsedVersion, b: ParsedVersion): number {
+	for (const key of ['year', 'month', 'day', 'revision'] as const) {
+		if (a[key] !== b[key]) return a[key] - b[key]
+	}
+	return a.commit === b.commit ? 0 : 1
+}
 
 export const sessionDZ: any = {}
 
@@ -61,21 +119,20 @@ export class DeemixApp {
 
 	async isDeezerAvailable(): Promise<string> {
 		if (this.deezerAvailable === null) {
-			let response
+			let body: string
 			try {
-				response = await got.get('https://www.deezer.com/', {
-					headers: { Cookie: 'dz_lang=en; Domain=deezer.com; Path=/; Secure; hostOnly=false;' },
-					https: {
-						rejectUnauthorized: false
-					},
-					retry: 5
+				// NOTE: TLS verification is intentionally NOT disabled here.
+				// The previous got-based code used rejectUnauthorized:false,
+				// which made this check trivially MITM-able.
+				body = await fetchText('https://www.deezer.com/', {
+					Cookie: 'dz_lang=en; Domain=deezer.com; Path=/; Secure; hostOnly=false;'
 				})
 			} catch (e) {
 				logger.error(e)
 				this.deezerAvailable = 'no-network'
 				return this.deezerAvailable
 			}
-			const title = (response.body.match(/<title[^>]*>([^<]+)<\/title>/)![1] || '').trim()
+			const title = body.match(/<title[^>]*>([^<]+)<\/title>/)?.[1]?.trim() ?? ''
 			this.deezerAvailable = title !== 'Deezer will soon be available in your country.' ? 'yes' : 'no'
 		}
 		return this.deezerAvailable
@@ -83,57 +140,29 @@ export class DeemixApp {
 
 	async getLatestVersion(force = false): Promise<string | null> {
 		if ((this.latestVersion === null || force) && !this.settings.disableUpdateCheck) {
-			let response
 			try {
-				response = await got.get('https://deemix.app/gui/latest', {
-					https: {
-						rejectUnauthorized: false
-					}
-				})
+				this.latestVersion = (await fetchText('https://deemix.app/gui/latest')).trim()
 			} catch (e) {
 				logger.error(e)
 				this.latestVersion = 'NotFound'
 				return this.latestVersion
 			}
-			this.latestVersion = response.body.trim()
 		}
 		return this.latestVersion
 	}
 
-	parseVersion(version: string | null): any {
-		if (version === null || version === 'continuous' || version === 'NotFound') return null
-		try {
-			const matchResult = version.match(/(\d+)\.(\d+)\.(\d+)-r(\d+)\.(.+)/) || []
-			return {
-				year: parseInt(matchResult[1]),
-				month: parseInt(matchResult[2]),
-				day: parseInt(matchResult[3]),
-				revision: parseInt(matchResult[4]),
-				commit: matchResult[5] || ''
-			}
-		} catch (e) {
-			logger.error(e)
-			return null
-		}
+	parseVersion(version: string | null): ParsedVersion | null {
+		return parseVersionString(version)
 	}
 
 	isUpdateAvailable(): boolean {
-		const currentVersionObj: any = this.parseVersion(currentVersion)
-		const latestVersionObj: any = this.parseVersion(this.latestVersion)
-		if (currentVersionObj === null || latestVersionObj === null) return false
-		if (latestVersionObj.year > currentVersionObj.year) return true
-		let sameDate = latestVersionObj.year === currentVersionObj.year
-		if (sameDate && latestVersionObj.month > currentVersionObj.month) return true
-		sameDate = sameDate && latestVersionObj.month === currentVersionObj.month
-		if (sameDate && latestVersionObj.day > currentVersionObj.day) return true
-		sameDate = sameDate && latestVersionObj.day === currentVersionObj.day
-		if (sameDate && latestVersionObj.revision > currentVersionObj.revision) return true
-		if (
-			latestVersionObj.revision === currentVersionObj.revision &&
-			latestVersionObj.commit !== currentVersionObj.commit
-		)
-			return true
-		return false
+		const current = this.parseVersion(currentVersion)
+		const latest = this.parseVersion(this.latestVersion)
+		if (current === null || latest === null) return false
+		const cmp = compareVersions(latest, current)
+		// Same numeric version but a different commit also counts as an update
+		// (preserves the behaviour of the original hand-rolled comparison).
+		return cmp > 0 || (cmp === 1 && latest.commit !== current.commit)
 	}
 
 	getSettings(): any {
@@ -210,7 +239,7 @@ export class DeemixApp {
 			}
 
 			// Save queue status when adding something to the queue
-			if (!fs.existsSync(configFolder + 'queue')) fs.mkdirSync(configFolder + 'queue')
+			ensureDir(configFolder + 'queue')
 
 			this.queueOrder.push(downloadObj.uuid)
 			fs.writeFileSync(configFolder + `queue${sep}order.json`, JSON.stringify(this.queueOrder))
@@ -270,6 +299,12 @@ export class DeemixApp {
 						JSON.stringify({ ...downloadObject.toDict(), status: 'inQueue' })
 					)
 					break
+				default:
+					logger.error(`Unknown download object type: ${currentItem.__type__}`)
+					delete this.queue[currentUUID]
+					safeUnlink(configFolder + `queue${sep}${currentUUID}.json`)
+					this.currentJob = null
+					return this.startQueue(dz)
 			}
 			this.currentJob = new Downloader(dz, downloadObject, this.settings, this.listener)
 			this.listener.send('startDownload', currentUUID)
@@ -303,7 +338,7 @@ export class DeemixApp {
 		if (Object.keys(this.queue).includes(uuid)) {
 			switch (this.queue[uuid].status) {
 				case 'downloading':
-					this.currentJob.downloadObject.isCanceled = true
+					if (this.currentJob?.downloadObject) this.currentJob.downloadObject.isCanceled = true
 					this.listener.send('cancellingCurrentItem', uuid)
 					break
 				case 'inQueue':
@@ -316,7 +351,7 @@ export class DeemixApp {
 					this.listener.send('removedFromQueue', uuid)
 					break
 			}
-			fs.unlinkSync(configFolder + `queue${sep}${uuid}.json`)
+			safeUnlink(configFolder + `queue${sep}${uuid}.json`)
 			delete this.queue[uuid]
 		}
 	}
@@ -326,11 +361,11 @@ export class DeemixApp {
 		let currentItem: string | null = null
 		Object.values(this.queue).forEach((downloadObject: any) => {
 			if (downloadObject.status === 'downloading') {
-				this.currentJob.downloadObject.isCanceled = true
+				if (this.currentJob?.downloadObject) this.currentJob.downloadObject.isCanceled = true
 				this.listener.send('cancellingCurrentItem', downloadObject.uuid)
 				currentItem = downloadObject.uuid
 			}
-			fs.unlinkSync(configFolder + `queue${sep}${downloadObject.uuid}.json`)
+			safeUnlink(configFolder + `queue${sep}${downloadObject.uuid}.json`)
 			delete this.queue[downloadObject.uuid]
 		})
 		fs.writeFileSync(configFolder + `queue${sep}order.json`, JSON.stringify(this.queueOrder))
@@ -340,7 +375,7 @@ export class DeemixApp {
 	clearCompletedDownloads() {
 		Object.values(this.queue).forEach((downloadObject: any) => {
 			if (downloadObject.status === 'completed') {
-				fs.unlinkSync(configFolder + `queue${sep}${downloadObject.uuid}.json`)
+				safeUnlink(configFolder + `queue${sep}${downloadObject.uuid}.json`)
 				delete this.queue[downloadObject.uuid]
 			}
 		})
@@ -348,7 +383,7 @@ export class DeemixApp {
 	}
 
 	restoreQueueFromDisk() {
-		if (!fs.existsSync(configFolder + 'queue')) fs.mkdirSync(configFolder + 'queue')
+		ensureDir(configFolder + 'queue')
 		const allItems: string[] = fs.readdirSync(configFolder + 'queue')
 		allItems.forEach((filename: string) => {
 			if (filename === 'order.json') {
@@ -363,7 +398,7 @@ export class DeemixApp {
 				try {
 					currentItem = JSON.parse(fs.readFileSync(configFolder + `queue${sep}${filename}`).toString())
 				} catch {
-					fs.unlinkSync(configFolder + `queue${sep}${filename}`)
+					safeUnlink(configFolder + `queue${sep}${filename}`)
 					return
 				}
 				if (currentItem.status === 'inQueue') {
@@ -373,7 +408,7 @@ export class DeemixApp {
 							downloadObject = new Single(currentItem)
 							// Remove old incompatible queue items
 							if (downloadObject.single.trackAPI_gw) {
-								fs.unlinkSync(configFolder + `queue${sep}${filename}`)
+								safeUnlink(configFolder + `queue${sep}${filename}`)
 								return
 							}
 							break
@@ -381,13 +416,17 @@ export class DeemixApp {
 							downloadObject = new Collection(currentItem)
 							// Remove old incompatible queue items
 							if (downloadObject.collection.tracks_gw) {
-								fs.unlinkSync(configFolder + `queue${sep}${filename}`)
+								safeUnlink(configFolder + `queue${sep}${filename}`)
 								return
 							}
 							break
 						case 'Convertable':
 							downloadObject = new Convertable(currentItem)
 							break
+						default:
+							// Unknown/legacy type: drop the stale queue file instead of crashing
+							safeUnlink(configFolder + `queue${sep}${filename}`)
+							return
 					}
 					this.queue[downloadObject.uuid] = downloadObject.getEssentialDict()
 					this.queue[downloadObject.uuid].status = 'inQueue'
