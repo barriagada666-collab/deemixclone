@@ -42,9 +42,18 @@ const actions = {
 	},
 	setARL({ commit }, payload) {
 		let { saveOnLocalStorage } = payload
-		const { arl } = payload
+		const { arl } = payload || {}
 
 		saveOnLocalStorage = typeof saveOnLocalStorage === 'undefined' ? true : saveOnLocalStorage
+
+		// REPAIR: never persist non-strings — localStorage.setItem('arl',
+		// undefined) stored the literal "undefined" string, which then
+		// counted as logged-in everywhere.
+		if (typeof arl !== 'string' || !arl) {
+			commit('SET_ARL', '')
+			localStorage.removeItem('arl')
+			return
+		}
 
 		commit('SET_ARL', arl)
 
@@ -54,9 +63,15 @@ const actions = {
 	},
 	setAccessToken({ commit }, payload) {
 		let { saveOnLocalStorage } = payload
-		const { accessToken } = payload
+		const { accessToken } = payload || {}
 
 		saveOnLocalStorage = typeof saveOnLocalStorage === 'undefined' ? true : saveOnLocalStorage
+
+		if (typeof accessToken !== 'string' || !accessToken) {
+			commit('SET_ACCESS_TOKEN', '')
+			localStorage.removeItem('accessToken')
+			return
+		}
 
 		commit('SET_ACCESS_TOKEN', accessToken)
 
@@ -85,6 +100,11 @@ const actions = {
 	},
 	setSpotifyUserId({ commit }, newSpotifyUserId) {
 		commit('SET_SPOTIFY_USER_ID', newSpotifyUserId)
+		// REPAIR: persist here too, so state and storage cannot diverge
+		// when callers other than Settings use this action.
+		if (typeof newSpotifyUserId === 'string' && newSpotifyUserId) {
+			localStorage.setItem('spotifyUser', newSpotifyUserId)
+		}
 	},
 	/**
 	 * Returning a Promise so that who calls this action is sure that
@@ -95,9 +115,17 @@ const actions = {
 	 * // From here the status is refreshed
 	 */
 	refreshSpotifyStatus({ commit }) {
-		return fetchData('spotifyStatus').then(response => {
-			commit('SET_SPOTIFY_STATUS', response.spotifyEnabled ? SPOTIFY_STATUS.ENABLED : SPOTIFY_STATUS.DISABLED)
-		})
+		return fetchData('spotifyStatus')
+			.then(response => {
+				if (response && typeof response.spotifyEnabled === 'boolean') {
+					commit('SET_SPOTIFY_STATUS', response.spotifyEnabled ? SPOTIFY_STATUS.ENABLED : SPOTIFY_STATUS.DISABLED)
+				}
+			})
+			.catch(error => {
+				// REPAIR: log instead of propagating an unhandled rejection
+				// to callers that don't await/catch the dispatch.
+				console.error('refreshSpotifyStatus failed:', error)
+			})
 	}
 }
 
@@ -129,10 +157,19 @@ const mutations = {
 		state.clientMode = payload
 	},
 	RESET_LOGIN(state) {
-		// Needed for reactivity
-		const clientMode = state.clientMode
-		Object.assign(state, getDefaultState())
-		state.clientMode = clientMode
+		// REPAIR: explicit clean state instead of re-reading localStorage
+		// (which made the reset silently depend on key-removal ordering).
+		// The Spotify username survives a Deezer logout (independent service).
+		const { clientMode, spotifyUser } = state
+		Object.assign(state, {
+			arl: '',
+			accessToken: '',
+			status: null,
+			user: { id: null, name: '', picture: '' },
+			spotifyUser: spotifyUser || { id: localStorage.getItem('spotifyUser'), name: null, picture: null },
+			spotifyStatus: SPOTIFY_STATUS.DISABLED,
+			clientMode
+		})
 	},
 	SET_SPOTIFY_STATUS(state, newSpotifyStatus) {
 		state.spotifyStatus = newSpotifyStatus

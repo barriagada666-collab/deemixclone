@@ -17,29 +17,34 @@
 			<div class="download-info-status" style="text-align: center">
 				<span class="download-line"> {{ queueItem.downloaded + queueItem.failed }}/{{ queueItem.size }} </span>
 
-				<span
+				<button
 					v-if="hasFails"
-					class="flex items-center"
-					:class="{ clickable: hasFails }"
+					type="button"
+					class="flex items-center queue-icon-btn"
 					style="justify-content: center"
-					@click="hasFails ? $emit('show-errors', queueItem) : null"
+					:aria-label="$t('globals.listTabs.error', 1)"
+					@click="$emit('show-errors', queueItem)"
 				>
 					{{ queueItem.failed }}
-					<i class="material-icons">error_outline</i>
-				</span>
+					<i class="material-icons" aria-hidden="true">error_outline</i>
+				</button>
 			</div>
 		</div>
 
 		<div class="download-bar">
-			<div class="progress">
+			<div class="progress" role="progressbar" :aria-valuemin="0" :aria-valuemax="100" :aria-valuenow="barWidth">
 				<div :class="barClass" :style="barStyle"></div>
 			</div>
-			<i
-				v-if="!isLoading"
-				class="material-icons queue_icon"
-				:class="{ clickable: finishedWithFails || resultIconText === 'delete_forever' }"
+			<button
+				v-if="!isLoading && isActionable"
+				type="button"
+				class="material-icons queue_icon queue-icon-btn clickable"
+				:aria-label="resultIconText"
 				@click="onResultIconClick"
 			>
+				{{ resultIconText }}
+			</button>
+			<i v-else-if="!isLoading" class="material-icons queue_icon" aria-hidden="true">
 				{{ resultIconText }}
 			</i>
 			<div v-else class="circle-loader"></div>
@@ -68,7 +73,7 @@ export default {
 			return this.queueItem.failed >= 1
 		},
 		hasErrors() {
-			return this.queueItem.errors.length >= 1
+			return (this.queueItem.errors || []).length >= 1
 		},
 		allFailed() {
 			let allFailed = false
@@ -91,6 +96,18 @@ export default {
 				indeterminate: !this.isDeterminateStatus,
 				determinate: this.isDeterminateStatus
 			}
+		},
+		barWidth() {
+			const width = parseInt(this.barStyle.width, 10)
+			return Number.isFinite(width) ? Math.max(0, Math.min(100, width)) : 0
+		},
+		isActionable() {
+			return (
+				this.finishedWithFails ||
+				this.resultIconText === 'delete_forever' ||
+				this.queueItem.status === 'downloading' ||
+				this.queueItem.status === 'converting'
+			)
 		},
 		barStyle() {
 			let width = 0
@@ -118,7 +135,7 @@ export default {
 			}
 
 			if (this.queueItem.status === 'converting') {
-				width = 100 - this.queueItem.conversion
+				width = Math.max(0, Math.min(100, this.queueItem.conversion || 0))
 				backgroundColor = 'hsl(46, 100%, 50%)'
 			}
 
@@ -143,16 +160,17 @@ export default {
 			return text
 		},
 		generateLink() {
+			const id = String(this.queueItem.id ?? '')
 			switch (this.queueItem.type) {
 				case "track":
-					return `https://deezer.com/track/${this.queueItem.id}`
+					return `https://deezer.com/track/${id}`
 				case "album":
-					return `https://deezer.com/album/${this.queueItem.id}`
+					return `https://deezer.com/album/${id}`
 				case "playlist":
-					if (this.queueItem.id.endsWith("_top_track")) return `https://www.deezer.com/artist/${this.queueItem.id.slice(0, -10)}/top_track`
-					return `https://deezer.com/playlist/${this.queueItem.id}`
+					if (id.endsWith("_top_track")) return `https://www.deezer.com/artist/${id.slice(0, -10)}/top_track`
+					return `https://deezer.com/playlist/${id}`
 				case "spotify_playlist":
-					return `https://open.spotify.com/playlist/${this.queueItem.id}`
+					return `https://open.spotify.com/playlist/${id}`
 				default:
 					return ""
 			}
@@ -169,18 +187,28 @@ export default {
 			}
 		}
 	},
+	watch: {
+		'queueItem.status'() {
+			// REPAIR: the spinner was never reset if the server did not
+			// remove the item; any status change clears it.
+			this.isLoading = false
+		}
+	},
 	methods: {
 		onResultIconClick() {
-			if (this.isDeterminateStatus) {
-				if (this.finishedWithFails) {
-					this.$emit('retry-download', this.queueItem.uuid)
-				}
+			if (this.isLoading) return
 
-				if (this.queueItem.status === 'downloading') {
-					this.isLoading = true
-					this.$emit('remove-item', this.queueItem.uuid)
-				}
-			} else {
+			if (this.finishedWithFails) {
+				this.isLoading = true
+				this.$emit('retry-download', this.queueItem.uuid)
+				return
+			}
+
+			if (
+				this.queueItem.status === 'downloading' ||
+				this.queueItem.status === 'converting' ||
+				!this.isDeterminateStatus
+			) {
 				this.isLoading = true
 				this.$emit('remove-item', this.queueItem.uuid)
 			}
@@ -235,6 +263,18 @@ export default {
 .download-object > .download-bar > .queue_icon {
 	cursor: default;
 	margin-left: 8px;
+}
+.queue-icon-btn {
+	background: none;
+	border: 0;
+	padding: 0;
+	color: inherit;
+	font: inherit;
+	line-height: 1;
+}
+.queue-icon-btn:focus-visible {
+	outline: 2px solid var(--primary-color);
+	outline-offset: 2px;
 }
 .download-object > .download-bar > .progress {
 	margin: 0;

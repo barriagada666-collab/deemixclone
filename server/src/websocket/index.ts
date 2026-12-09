@@ -6,6 +6,7 @@ import wsModules from './modules'
 
 export const registerWebsocket = (wss: WsServer, deemix: DeemixApp) => {
 	wss.on('connection', ws => {
+		ws.on('error', (error: any) => logger.error(error))
 		ws.on('message', message => {
 			// REPAIR: a malformed frame must not throw inside the ws handler.
 			let data: any

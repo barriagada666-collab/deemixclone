@@ -42,4 +42,10 @@ describe('normalizePort', () => {
 		expect(normalizePort('\\\\.\\pipe\\deemix')).toBe('\\\\.\\pipe\\deemix')
 		expect(normalizePort('-1')).toBe(false)
 	})
+
+	it('rejects out-of-range ports instead of crashing listen()', () => {
+		expect(normalizePort('65536')).toBe(false)
+		expect(normalizePort('99999')).toBe(false)
+		expect(normalizePort('65535')).toBe(65535)
+	})
 })

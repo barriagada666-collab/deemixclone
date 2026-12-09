@@ -16,6 +16,7 @@
 import { sendAddToQueue } from '@/utils/downloads'
 import { generatePath, copyToClipboard } from '@/utils/utils'
 import { downloadQualities } from '@/data/qualities'
+import { toast } from '@/utils/toasts'
 
 export default {
 	data() {
@@ -34,61 +35,36 @@ export default {
 			// Use arrow functions to keep the Vue instance in 'this'
 			// Use normal functions to keep the object instance in 'this'
 			const options = {
-				cut: {
-					label: this.$t('globals.cut'),
-					show: false,
-					position: 1,
-					action: () => {
-						document.execCommand('Cut')
-					}
-				},
-				copy: {
-					label: this.$t('globals.copy'),
-					show: false,
-					position: 2,
-					action: () => {
-						document.execCommand('Copy')
-					}
-				},
 				copyLink: {
 					label: this.$t('globals.copyLink'),
 					show: false,
 					position: 3,
-					action: () => {
-						copyToClipboard(this.generalHref)
+					action: async () => {
+						const ok = await copyToClipboard(this.generalHref)
+						if (!ok) toast(this.$t('globals.copyFailed'), 'error')
 					}
 				},
 				copyImageLink: {
 					label: this.$t('globals.copyImageLink'),
 					show: false,
 					position: 4,
-					action: () => {
-						copyToClipboard(this.imgSrc)
+					action: async () => {
+						const ok = await copyToClipboard(this.imgSrc)
+						if (!ok) toast(this.$t('globals.copyFailed'), 'error')
 					}
 				},
 				copyDeezerLink: {
 					label: this.$t('globals.copyDeezerLink'),
 					show: false,
 					position: 5,
-					action: () => {
-						copyToClipboard(this.deezerHref)
-					}
-				},
-				paste: {
-					label: this.$t('globals.paste'),
-					show: false,
-					position: 6,
-					action: () => {
-						// Paste does not always work
-						if ('clipboard' in navigator) {
-							navigator.clipboard.readText().then(text => {
-								document.execCommand('insertText', undefined, text)
-							})
-						} else {
-							document.execCommand('paste')
-						}
+					action: async () => {
+						const ok = await copyToClipboard(this.deezerHref)
+						if (!ok) toast(this.$t('globals.copyFailed'), 'error')
 					}
 				}
+				// REPAIR: dead cut/copy/paste options removed — showMenu never
+				// enabled them, and they relied on deprecated/blocked
+				// execCommand('paste') without any error handling.
 			}
 
 			const nextValuePosition = Object.values(options).length + 1
@@ -121,14 +97,28 @@ export default {
 		this.$root.$on('ContextMenu:searchbar', this.showSearchbarMenu)
 		document.body.addEventListener('contextmenu', this.showMenu)
 		document.body.addEventListener('click', this.hideMenu)
+		document.addEventListener('keydown', this.onKeydown)
+		window.addEventListener('resize', this.onViewportChange)
+		window.addEventListener('scroll', this.onViewportChange, true)
+	},
+	beforeDestroy() {
+		// REPAIR: all global listeners are removed (previously leaked).
+		this.$root.$off('ContextMenu:searchbar', this.showSearchbarMenu)
+		document.body.removeEventListener('contextmenu', this.showMenu)
+		document.body.removeEventListener('click', this.hideMenu)
+		document.removeEventListener('keydown', this.onKeydown)
+		window.removeEventListener('resize', this.onViewportChange)
+		window.removeEventListener('scroll', this.onViewportChange, true)
 	},
 	methods: {
 		showSearchbarMenu(url) {
 			const searchbar = document.getElementById('searchbar')
+			if (!searchbar) return
 			searchbar.dataset.cmLink = url
+			const rect = searchbar.getBoundingClientRect()
 			const contextMenuEvent = {
-				pageX: 115,
-				pageY: 57,
+				pageX: rect.left + window.scrollX,
+				pageY: rect.bottom + window.scrollY,
 				target: searchbar,
 				dummy: true
 			}
@@ -168,11 +158,20 @@ export default {
 			const isSearchbar = elementClicked.matches('input#searchbar')
 			const hasDeezerLink = !!deezerLink
 
-			if (!isLink && !isImage && !hasDeezerLink) return
+			if (!isLink && !isImage && !hasDeezerLink) {
+				// REPAIR: a second right-click elsewhere closes the previously
+				// opened custom menu instead of leaving both menus competing.
+				if (this.menuOpen) this.hideMenuNow()
+				return
+			}
 
 			if (!contextMenuEvent.dummy) contextMenuEvent.preventDefault()
 			this.menuOpen = true
 			this.positionMenu(pageX, pageY)
+			this.$nextTick(() => {
+				const firstButton = this.$refs.contextMenu?.querySelector('button')
+				firstButton?.focus()
+			})
 
 			if (isLink) {
 				// Show 'Copy Link' option
@@ -191,6 +190,21 @@ export default {
 				this.deezerHref = deezerLink
 				this.showDeezerOptions(isSearchbar, isLinkOnly)
 			}
+		},
+		onKeydown(event) {
+			if (this.menuOpen && event.key === 'Escape') this.hideMenuNow()
+		},
+		onViewportChange() {
+			if (this.menuOpen) this.hideMenuNow()
+		},
+		hideMenuNow() {
+			this.menuOpen = false
+			this.options.copyLink.show = false
+			this.options.copyDeezerLink.show = false
+			this.options.copyImageLink.show = false
+			downloadQualities.forEach(quality => {
+				if (this.options[quality.objName]) this.options[quality.objName].show = false
+			})
 		},
 		hideMenu() {
 			if (!this.menuOpen) return
@@ -217,18 +231,21 @@ export default {
 			this.yPos = `${newY}px`
 
 			this.$nextTick().then(() => {
-				const { innerHeight, innerWidth } = window
-				const menuXOffest = newX + this.$refs.contextMenu.getBoundingClientRect().width
-				const menuYOffest = newY + this.$refs.contextMenu.getBoundingClientRect().height
+				// REPAIR: newX/newY are PAGE coordinates (pageX/pageY) while
+				// innerWidth/innerHeight are VIEWPORT sizes — compensate scroll.
+				const { innerHeight, innerWidth, scrollX, scrollY } = window
+				const rect = this.$refs.contextMenu.getBoundingClientRect()
+				const menuXOffest = newX + rect.width
+				const menuYOffest = newY + rect.height
 
-				if (menuXOffest > innerWidth) {
-					const difference = menuXOffest - innerWidth + 15
-					this.xPos = `${newX - difference}px`
+				if (menuXOffest > innerWidth + scrollX) {
+					const difference = menuXOffest - (innerWidth + scrollX) + 15
+					this.xPos = `${Math.max(scrollX, newX - difference)}px`
 				}
 
-				if (menuYOffest > innerHeight) {
-					const difference = menuYOffest - innerHeight + 15
-					this.yPos = `${newY - difference}px`
+				if (menuYOffest > innerHeight + scrollY) {
+					const difference = menuYOffest - (innerHeight + scrollY) + 15
+					this.yPos = `${Math.max(scrollY, newY - difference)}px`
 				}
 			})
 		},
@@ -294,8 +311,9 @@ button {
 	cursor: unset;
 	transition: unset;
 }
-button:focus {
-	outline: none;
+button:focus-visible {
+	outline: 2px solid var(--primary-color);
+	outline-offset: -2px;
 }
 button:active {
 	background-color: unset;

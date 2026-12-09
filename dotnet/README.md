@@ -1,10 +1,10 @@
 # DeemixClone
 
-Aplicación de escritorio para descarga y gestión de música, reescrita en **.NET 11** a partir del proyecto original `deemixclone` (React 19 + TypeScript + Vite 8). Esta rama (`migration/net11`) constituye la versión **v1.2.1** y conserva la versión React estable en la rama `backup/react-stable`.
+Aplicación de escritorio para descarga y gestión de música, reescrita en **.NET 11** a partir del proyecto original `deemixclone` (React 19 + TypeScript + Vite 8). Esta rama (`migration/net11`) constituye la versión **v1.2.2** y conserva la versión React estable en la rama `backup/react-stable`.
 
 ## Descripción
 
-DeemixClone ofrece un catálogo local, cola de descargas, etiquetado ID3v1 de MP3 y un reproductor WAV básico. Las distribuciones **Release** son **self-contained** y **single-file**: no requieren instalar .NET Runtime ni Desktop Runtime. El ZIP DEBUG incluye símbolos y no es single-file.
+DeemixClone ofrece un catálogo local, cola de descargas multihilo y etiquetado ID3v1 de MP3. (No hay reproductor de audio en esta versión: el ecualizador del Core existe como control, pero sin reproducción que lo aplique.) Las distribuciones **Release** son **self-contained** y **single-file**: no requieren instalar .NET Runtime ni Desktop Runtime. El ZIP DEBUG incluye símbolos y no es single-file.
 
 > **Alcance de v1.0.0:** es un rewrite del núcleo funcional, no una migración de un proyecto .NET previo (el repositorio original no contenía código .NET). Las funciones no replicadas se listan en [Brechas funcionales](#brechas-funcionales).
 
@@ -34,7 +34,7 @@ La separación Core/UI permite ejecutar las pruebas en macOS/Linux; la UI se com
 | .NET SDK | 11.0.101 (global.json fija 11.0.100, `rollForward: latestFeature`) |
 | Target frameworks | `net11.0` (Core, UI Avalonia y tests) |
 | Lenguaje | C# 15 (`LangVersion 15.0`) |
-| UI | Windows Forms (`UseWindowsForms=true`) |
+| UI | Avalonia 11.3 (`net11.0`, `WinExe` en Windows) |
 | Inno Setup | 7.1.1 x64, edición estable (28-oct-2026), SHA256 `8a5a6711…b3f0` |
 | Pruebas | xUnit 2.9.3, Microsoft.NET.Test.Sdk 18.13.0, xunit.runner.visualstudio 4.0.2 |
 
@@ -48,10 +48,10 @@ La separación Core/UI permite ejecutar las pruebas en macOS/Linux; la UI se com
 
 | Artefacto | Arquitectura |
 |---|---|
-| `DeemixClone_v1.2.1_NET11_PORTABLE_ZERO_DEPENDENCIES.zip` | Windows x64 |
-| `DeemixClone_v1.2.1_NET11_PORTABLE_ARM64_ZERO_DEPENDENCIES.zip` | Windows ARM64 |
-| `DeemixClone_v1.2.1_NET11_SETUP_ZERO_DEPENDENCIES.exe` | Windows x64 |
-| `DeemixClone_v1.2.1_NET11_MACOS_UNIVERSAL_ZERO_DEPENDENCIES.zip` | macOS universal (x86_64 + arm64, Apple Silicon/Intel) |
+| `DeemixClone_v1.2.2_NET11_PORTABLE_ZERO_DEPENDENCIES.zip` | Windows x64 |
+| `DeemixClone_v1.2.2_NET11_PORTABLE_ARM64_ZERO_DEPENDENCIES.zip` | Windows ARM64 |
+| `DeemixClone_v1.2.2_NET11_SETUP_ZERO_DEPENDENCIES.exe` | Windows x64 |
+| `DeemixClone_v1.2.2_NET11_MACOS_UNIVERSAL_ZERO_DEPENDENCIES.zip` | macOS universal (x86_64 + arm64, Apple Silicon/Intel) |
 
 No se asume compatibilidad cruzada: cada paquete se publica con su `RuntimeIdentifier` y se valida por separado en CI (existencia, tamaño y firma PE). La ejecución funcional en Windows debe realizarse en el equipo de destino.
 
@@ -63,10 +63,10 @@ Todas las distribuciones Release usan `--self-contained true` y `PublishSingleFi
 
 ### Instalador
 
-1. Descargar `DeemixClone_v1.2.1_NET11_SETUP_ZERO_DEPENDENCIES.exe`.
+1. Descargar `DeemixClone_v1.2.2_NET11_SETUP_ZERO_DEPENDENCIES.exe`.
 2. Verificar el SHA256 contra `checksums_sha256.txt`.
 3. Ejecutar el instalador (requiere administrador).
-4. Instalación silenciosa: `DeemixClone_v1.2.1_NET11_SETUP_ZERO_DEPENDENCIES.exe /VERYSILENT /SUPPRESSMSGBOXES /NORESTART`.
+4. Instalación silenciosa: `DeemixClone_v1.2.2_NET11_SETUP_ZERO_DEPENDENCIES.exe /VERYSILENT /SUPPRESSMSGBOXES /NORESTART`.
 
 ### Portable
 
@@ -77,9 +77,8 @@ Todas las distribuciones Release usan `--self-contained true` y `PublishSingleFi
 ## Uso
 
 - **Catálogo:** lista de pistas locales con título, artista, álbum y duración.
-- **Descargas:** pegar un enlace/ISRC y usar *Agregar enlace*. *Procesar siguiente* copia archivos locales; la descarga remota no está implementada en v1.0.0 (ver brechas).
+- **Descargas:** pegar un enlace/ISRC y usar *Agregar enlace* (se valida vacío y duplicados en cola). *Procesar siguiente* o *Procesar todas (multihilo)* copian archivos locales; la descarga remota no está implementada (ver brechas). Los botones de proceso se deshabilitan mientras hay una operación en curso y el cierre de la ventana la cancela.
 - **Etiquetas:** seleccionar un MP3 y escribir etiquetas ID3v1.
-- **Reproductor:** seleccionar un WAV y reproducir/detener.
 - **Acerca de:** versión, target, rutas de datos y log.
 
 ## Compilación
@@ -111,10 +110,10 @@ Instalador (en Windows, con Inno Setup 7.1.1):
 
 Artefactos generados por CI:
 
-- `DeemixClone_v1.2.1_NET11_DEBUG.zip`
-- `DeemixClone_v1.2.1_NET11_PORTABLE_ZERO_DEPENDENCIES.zip`
-- `DeemixClone_v1.2.1_NET11_PORTABLE_ARM64_ZERO_DEPENDENCIES.zip`
-- `DeemixClone_v1.2.1_NET11_SETUP_ZERO_DEPENDENCIES.exe`
+- `DeemixClone_v1.2.2_NET11_DEBUG.zip`
+- `DeemixClone_v1.2.2_NET11_PORTABLE_ZERO_DEPENDENCIES.zip`
+- `DeemixClone_v1.2.2_NET11_PORTABLE_ARM64_ZERO_DEPENDENCIES.zip`
+- `DeemixClone_v1.2.2_NET11_SETUP_ZERO_DEPENDENCIES.exe`
 - `checksums_sha256.txt`
 
 ## Pruebas
@@ -128,12 +127,12 @@ El pipeline bloquea el release si hay errores de compilación, advertencias (`-w
 
 ## Configuración y datos persistentes
 
-Los datos se guardan fuera del directorio de instalación, en `%APPDATA%\DeemixClone`:
+Los datos se guardan fuera del directorio de instalación, en la carpeta de datos de usuario de la plataforma (`%APPDATA%\DeemixClone` en Windows, `~/Library/Application Support/DeemixClone` en macOS):
 
 - `Downloads/` — archivos copiados por la cola.
 - `deemixclone.log` — registro de eventos (fecha UTC, acción y resultado).
 
-La ruta se registra en `HKCU\Software\DeemixClone\DataDir`. No se almacenan secretos en el código, los ZIPs ni el instalador.
+El instalador de Windows (setup) registra la ruta en `HKCU\Software\DeemixClone\DataDir`; la aplicación en sí no lee ni escribe el registro (en portable/macOS no existe esa clave). No se almacenan secretos en el código, los ZIPs ni el instalador.
 
 ## Base de datos y migraciones
 
@@ -141,7 +140,7 @@ No hay base de datos en v1.0.0: el catálogo es un conjunto de datos en memoria 
 
 ## Logs
 
-`DataPaths.AppendLog` escribe cada acción relevante en `deemixclone.log`. Si la carpeta de datos no se puede crear, la aplicación muestra el error en un cuadro de diálogo en las operaciones y en la pestaña *Acerca de* indica `No disponible: ...`.
+`DataPaths.AppendLog` escribe cada acción relevante en `deemixclone.log`, con escritura sincronizada entre hilos y rotación al superar ~1 MB (queda `deemixclone.log.1`). Los fallos de log nunca bloquean la GUI: se muestran en la barra de estado y el error de log se descarta en silencio (la pestaña *Acerca de* es texto informativo, sin rutas).
 
 ## Seguridad
 
@@ -157,11 +156,11 @@ No hay base de datos en v1.0.0: el catálogo es un conjunto de datos en memoria 
 | La cola marca "Failed" | En v1.0.0 solo se procesan archivos locales; revisar la ruta. |
 | "No hay elementos en cola" | Agregar primero un enlace. |
 | Error al etiquetar | El archivo debe ser MP3 y los campos no superar 30 bytes ASCII. |
-| El reproductor no suena | Solo se admite WAV con `SoundPlayer`. |
+| Un enlace «no reconocido» al agregarlo | Se encola como `Unknown` y fallará al procesar si no es una ruta local válida; revisa que sea una URL Deezer/Spotify/Apple/YouTube válida o una ruta local existente. |
 
 ## Actualizaciones
 
-El registro `HKCU\Software\DeemixClone\Version` permite detectar versiones instaladas. El instalador usa un `AppId` estable y conserva `%APPDATA%\DeemixClone` al actualizar.
+El instalador escribe `HKCU\Software\DeemixClone\Version` (solo setup en Windows) y usa un `AppId` estable; conserva la carpeta de datos del usuario al actualizar.
 
 ## Desinstalación
 
@@ -169,10 +168,11 @@ Panel de Control → Aplicaciones → DeemixClone → Desinstalar, o el acceso *
 
 ## Brechas funcionales
 
-Funciones del proyecto React original **no incluidas** en v1.0.0: descarga remota desde Deezer/Spotify/Apple/YouTube, conversión FLAC/320 kbps, etiquetado Vorbis para FLAC, reproducción de MP3/FLAC, ecualizador, letras sincronizadas, gestión de cuentas, integración Gemini y vistas de álbumes/artistas/playlists. La descarga local, el catálogo y el etiquetado ID3v1 son implementaciones nuevas, no equivalentes completos de aquellas vistas.
+Funciones del proyecto React original **no incluidas** en v1.0.0: descarga remota desde Deezer/Spotify/Apple/YouTube, conversión FLAC/320 kbps, etiquetado Vorbis para FLAC, reproducción de MP3/FLAC, letras sincronizadas, gestión de cuentas, integración Gemini y vistas de álbumes/artistas/playlists. La descarga local, el catálogo y el etiquetado ID3v1 son implementaciones nuevas, no equivalentes completos de aquellas vistas.
 
 ## Historial de versiones
 
+- **1.2.2** — Auditoría integral: cola de descargas atómica y cancelable (sin reprocesos ni copias parciales), parser de enlaces estricto por host, tags ID3v1 sin corrupción no-ASCII y solo .mp3, log sincronizado con rotación, instancia única, docs alineadas con el código; 74 pruebas.
 - **1.2.1** — UI Avalonia única multiplataforma (tema oscuro azul/morado) para Windows y macOS, universal macOS en CI, descargas multihilo y ecualizador.
 - **1.1.0** — Ecualizador peaking, descargas multihilo y app macOS Avalonia universal.
 - **1.0.0** — Rewrite a .NET 11 / WinForms, Core multiplataforma, 34 pruebas, self-contained x64 y ARM64, instalador Inno Setup 7.1.1, CI y Release verificada.

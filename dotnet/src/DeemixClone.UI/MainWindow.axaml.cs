@@ -34,13 +34,22 @@ public class MainWindow : Window
     private readonly TextBlock _sectionTitle = new() { Classes = { "title" } };
     private readonly TextBlock _status = new() { TextWrapping = TextWrapping.Wrap };
 
+    private Button? _processButton;
+    private Button? _processAllButton;
+    private CancellationTokenSource? _processingCts;
+
+    // REPAIR (B4): la versión se lee del ensamblado (Directory.Build.props),
+    // no está hardcodeada en tres sitios de la UI.
+    private static string AppVersion =>
+        typeof(MainWindow).Assembly.GetName().Version?.ToString(3) ?? "1.2.1";
+
     private Grid? _contentHost;
 
     private static readonly string[] SectionNames = ["Catálogo", "Descargas", "Etiquetas ID3v1", "Ecualizador", "Acerca de"];
 
     public MainWindow()
     {
-        Title = "DeemixClone v1.2.1 — .NET 11";
+        Title = $"DeemixClone v{AppVersion} — .NET 11";
         Width = 1100;
         Height = 680;
         MinWidth = 760;
@@ -88,6 +97,9 @@ public class MainWindow : Window
         ShowPanel(0);
         RefreshCatalog();
         SetStatus("Listo.");
+
+        // REPAIR (A4): cancelar cualquier procesamiento en curso al cerrar.
+        Closed += (_, _) => _processingCts?.Cancel();
     }
 
     private Control BuildSidebar()
@@ -124,7 +136,7 @@ public class MainWindow : Window
 
         var footer = new TextBlock
         {
-            Text = "v1.2.1 · Zero-dependencies",
+            Text = $"v{AppVersion} · Zero-dependencies",
             Classes = { "subtitle" },
             Margin = new Thickness(4, 16, 4, 0),
             VerticalAlignment = VerticalAlignment.Bottom,
@@ -234,7 +246,23 @@ public class MainWindow : Window
         var addButton = AccentButton("Agregar enlace");
         addButton.Click += (_, _) =>
         {
+            // REPAIR (B4): no encolar entradas vacías; avisar duplicados.
+            if (string.IsNullOrWhiteSpace(_linkInput.Text))
+            {
+                SetStatus("Pega un enlace o una ruta de archivo local primero.");
+                return;
+            }
+
             var parsed = LinkParser.Parse(_linkInput.Text);
+            var alreadyQueued = _queue.Items.Any(i =>
+                i.Link.OriginalUrl == parsed.OriginalUrl &&
+                (i.Status == DownloadStatus.Queued || i.Status == DownloadStatus.Downloading));
+            if (alreadyQueued)
+            {
+                SetStatus("Ese enlace ya está en la cola.");
+                return;
+            }
+
             _queue.Enqueue(parsed);
             RefreshQueue();
             _linkInput.Text = string.Empty;
@@ -247,9 +275,11 @@ public class MainWindow : Window
 
         var processButton = AccentButton("Procesar siguiente");
         processButton.Click += async (_, _) => await ProcessOneAsync();
+        _processButton = processButton;
 
         var processAllButton = AccentButton("Procesar todas (multihilo)");
         processAllButton.Click += async (_, _) => await ProcessAllAsync();
+        _processAllButton = processAllButton;
 
         var note = new TextBlock
         {
@@ -291,12 +321,14 @@ public class MainWindow : Window
         browse.Click += async (_, _) => await PickMp3Async();
 
         var write = AccentButton("Escribir etiquetas ID3v1");
-        write.Click += (_, _) =>
+        write.Click += async (_, _) =>
         {
             try
             {
                 var track = new Track("manual", _tagTitle.Text ?? string.Empty, _tagArtist.Text ?? string.Empty, _tagAlbum.Text ?? string.Empty, 0, string.Empty);
-                MetadataTagger.WriteId3v1(_tagPath.Text ?? string.Empty, track);
+                var path = _tagPath.Text ?? string.Empty;
+                // REPAIR (B4): la escritura no bloquea el hilo de UI.
+                await Task.Run(() => MetadataTagger.WriteId3v1(path, track));
                 Log("Etiquetas ID3v1 escritas correctamente.");
             }
             catch (Exception ex)
@@ -362,7 +394,7 @@ public class MainWindow : Window
         panel.Children.Add(new TextBlock
         {
             TextWrapping = TextWrapping.Wrap,
-            Text = "DeemixClone v1.2.1 — .NET 11 / Avalonia UI (Windows + macOS)\n\n"
+            Text = $"DeemixClone v{AppVersion} — .NET 11 / Avalonia UI (Windows + macOS)\n\n"
                  + "Interfaz gráfica única multiplataforma con tema oscuro en paleta azul/morado y layout adaptable (sidebar + paneles con scroll). Distribuciones zero-dependency: binarios self-contained single-file con el runtime de .NET 11 embebido.\n\n"
                  + "Incluye: catálogo local con búsqueda, cola de descargas multihilo, editor de etiquetas ID3v1 y ecualizador peaking de 3 bandas.\n\n"
                  + "Brechas documentadas: descarga remota desde servicios de música, conversión FLAC/320 kbps, etiquetas Vorbis, reproducción MP3/FLAC, letras sincronizadas, gestión de cuentas, integración Gemini y vistas de álbumes/artistas/playlists.",
@@ -370,8 +402,17 @@ public class MainWindow : Window
         return new ScrollViewer { Content = Card(panel) };
     }
 
+    private void SetProcessingButtonsEnabled(bool enabled)
+    {
+        // REPAIR (A1/A2/B4): sin esto, un doble click lanzaba procesamientos
+        // concurrentes sobre la misma cola.
+        if (_processButton is not null) _processButton.IsEnabled = enabled;
+        if (_processAllButton is not null) _processAllButton.IsEnabled = enabled;
+    }
+
     private async Task ProcessOneAsync()
     {
+        SetProcessingButtonsEnabled(false);
         try
         {
             var item = await Task.Run(() => _queue.ProcessOne(link => LocalFileDownloader.Download(link, DataPaths.DownloadsDirectory)));
@@ -386,21 +427,37 @@ public class MainWindow : Window
         {
             SetStatus($"Error de descarga: {ex.Message}");
         }
+        finally
+        {
+            SetProcessingButtonsEnabled(true);
+        }
     }
 
     private async Task ProcessAllAsync()
     {
+        SetProcessingButtonsEnabled(false);
+        _processingCts?.Cancel();
+        _processingCts = new CancellationTokenSource();
+        var token = _processingCts.Token;
         try
         {
             SetStatus("Procesando descargas en paralelo (máx. 4 hilos)…");
+            // REPAIR (A4): copia asíncrona real con el token (sin Task.Run
+            // envolviendo la copia síncrona, que no era cancelable).
             var results = await _queue.ProcessAsync(
-                link => Task.Run(() => LocalFileDownloader.Download(link, DataPaths.DownloadsDirectory)),
-                maxDegreeOfParallelism: 4);
+                link => LocalFileDownloader.DownloadAsync(link, DataPaths.DownloadsDirectory, token),
+                maxDegreeOfParallelism: 4,
+                cancellationToken: token);
             RefreshQueue();
             var failures = results.Count(r => r.Status == DownloadStatus.Failed);
             Log(failures == 0
                 ? $"Procesadas {results.Count} descarga(s) sin errores."
                 : $"Procesadas {results.Count} descarga(s); {failures} con error. Revisa el detalle en la sección «Descargas».");
+        }
+        catch (OperationCanceledException)
+        {
+            RefreshQueue();
+            SetStatus("Procesamiento cancelado; los elementos no iniciados volvieron a la cola.");
         }
         catch (InvalidOperationException ex)
         {
@@ -409,6 +466,10 @@ public class MainWindow : Window
         catch (Exception ex)
         {
             SetStatus($"Error de descarga: {ex.Message}");
+        }
+        finally
+        {
+            SetProcessingButtonsEnabled(true);
         }
     }
 

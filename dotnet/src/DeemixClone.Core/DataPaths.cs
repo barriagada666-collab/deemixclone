@@ -5,6 +5,12 @@ public static class DataPaths
 {
     public const string AppFolderName = "DeemixClone";
 
+    private const long MaxLogBytes = 1_000_000;
+
+    // REPAIR (A3): serializa escrituras concurrentes del log en este proceso
+    // (antes se perdían líneas en silencio bajo paralelismo).
+    private static readonly object LogGate = new();
+
     public static string UserDataDirectory => GetUserDataDirectory(
         Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData));
 
@@ -28,7 +34,9 @@ public static class DataPaths
         return path;
     }
 
-    public static string GetLogFile(string root) => Path.Combine(GetUserDataDirectory(root), "deemixclone.log");
+    public static string GetLogFile(string root) => GetLogFilePath(root);
+
+    private static string GetLogFilePath(string root) => Path.Combine(GetUserDataDirectory(root), "deemixclone.log");
 
     public static void AppendLog(string message) => AppendLog(message, LogFile);
 
@@ -42,6 +50,37 @@ public static class DataPaths
         var directory = Path.GetDirectoryName(logFile);
         if (!string.IsNullOrEmpty(directory)) Directory.CreateDirectory(directory);
         var line = $"{DateTimeOffset.UtcNow:O} {message}{Environment.NewLine}";
-        File.AppendAllText(logFile, line);
+
+        lock (LogGate)
+        {
+            RotateIfOversized(logFile);
+
+            // REPAIR (A3): reintentos acotados ante uso compartido por otra
+            // instancia/proceso en vez de perder la línea o lanzar al instante.
+            for (var attempt = 0; ; attempt++)
+            {
+                try
+                {
+                    using var stream = new FileStream(logFile, FileMode.Append, FileAccess.Write, FileShare.Read);
+                    using var writer = new StreamWriter(stream);
+                    writer.Write(line);
+                    return;
+                }
+                catch (IOException) when (attempt < 4)
+                {
+                    Thread.Sleep(25 * (attempt + 1));
+                }
+            }
+        }
+    }
+
+    private static void RotateIfOversized(string logFile)
+    {
+        var info = new FileInfo(logFile);
+        if (!info.Exists || info.Length < MaxLogBytes) return;
+
+        var rotated = logFile + ".1";
+        if (File.Exists(rotated)) File.Delete(rotated);
+        File.Move(logFile, rotated);
     }
 }

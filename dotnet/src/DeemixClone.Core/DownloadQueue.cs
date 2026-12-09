@@ -9,6 +9,8 @@ public sealed class DownloadQueue
     private readonly List<DownloadItem> _items = [];
     private readonly object _gate = new();
     private readonly int _defaultMaxDegreeOfParallelism;
+    private int _processAsyncRunning;
+    private int _generation;
 
     public DownloadQueue(int maxDegreeOfParallelism = 4)
     {
@@ -28,6 +30,7 @@ public sealed class DownloadQueue
 
     public DownloadItem Enqueue(ParsedLink link)
     {
+        ArgumentNullException.ThrowIfNull(link);
         var item = new DownloadItem(link);
         lock (_gate)
         {
@@ -42,19 +45,41 @@ public sealed class DownloadQueue
     /// </summary>
     public DownloadItem ProcessOne(Func<ParsedLink, string> download)
     {
-        var item = _items.FirstOrDefault(i => i.Status == DownloadStatus.Queued)
-            ?? throw new InvalidOperationException("No hay elementos en cola.");
+        ArgumentNullException.ThrowIfNull(download);
 
-        item.Status = DownloadStatus.Downloading;
+        // REPAIR (A1): reclamar el ítem atómicamente bajo lock. Antes, la
+        // búsqueda y el cambio de estado no eran atómicos y llamadas
+        // concurrentes procesaban el mismo ítem varias veces.
+        DownloadItem item;
+        int generation;
+        lock (_gate)
+        {
+            item = _items.FirstOrDefault(i => i.Status == DownloadStatus.Queued)
+                ?? throw new InvalidOperationException("No hay elementos en cola.");
+            item.Status = DownloadStatus.Downloading;
+            item.Error = null;
+            generation = _generation;
+        }
+
+        string? path = null;
+        Exception? failure = null;
         try
         {
-            item.LocalPath = download(item.Link);
-            item.Status = DownloadStatus.Completed;
+            path = download(item.Link);
         }
         catch (Exception ex)
         {
-            item.Error = ex.Message;
-            item.Status = DownloadStatus.Failed;
+            failure = ex;
+        }
+
+        lock (_gate)
+        {
+            if (generation == _generation)
+            {
+                item.LocalPath = path;
+                item.Error = failure?.Message;
+                item.Status = failure is null ? DownloadStatus.Completed : DownloadStatus.Failed;
+            }
         }
 
         return item;
@@ -63,67 +88,119 @@ public sealed class DownloadQueue
     /// <summary>
     /// Procesa todos los elementos en cola concurrentemente con un grado de paralelismo limitado.
     /// Devuelve los elementos procesados en el orden de finalización.
+    /// Los elementos encolados durante el proceso quedan para la siguiente llamada.
+    /// Si <paramref name="cancellationToken"/> se cancela, los elementos aún no iniciados
+    /// vuelven a <see cref="DownloadStatus.Queued"/> y se lanza <see cref="OperationCanceledException"/>.
     /// </summary>
-    public async Task<IReadOnlyList<DownloadItem>> ProcessAsync(Func<ParsedLink, Task<string>> downloadAsync, int maxDegreeOfParallelism)
+    public async Task<IReadOnlyList<DownloadItem>> ProcessAsync(
+        Func<ParsedLink, Task<string>> downloadAsync,
+        int maxDegreeOfParallelism,
+        CancellationToken cancellationToken = default)
     {
-        List<DownloadItem> pending;
-        lock (_gate)
-        {
-            pending = _items.Where(i => i.Status == DownloadStatus.Queued).ToList();
-            if (pending.Count == 0)
-            {
-                throw new InvalidOperationException("No hay elementos en cola.");
-            }
-        }
+        ArgumentNullException.ThrowIfNull(downloadAsync);
 
-        var effectiveMaxDegree = maxDegreeOfParallelism > 0 ? maxDegreeOfParallelism : _defaultMaxDegreeOfParallelism;
-        using var semaphore = new SemaphoreSlim(effectiveMaxDegree);
-        var results = new List<DownloadItem>(pending.Count);
-        await Task.WhenAll(pending.Select(async item =>
+        // REPAIR (A2): una sola ejecución concurrente de ProcessAsync por instancia.
+        if (Interlocked.CompareExchange(ref _processAsyncRunning, 1, 0) != 0)
+            throw new InvalidOperationException("Ya hay un procesamiento en curso.");
+
+        try
         {
-            await semaphore.WaitAsync();
-            try
+            List<DownloadItem> pending;
+            int generation;
+            lock (_gate)
             {
-                lock (_gate)
+                pending = _items.Where(i => i.Status == DownloadStatus.Queued).ToList();
+                if (pending.Count == 0)
+                {
+                    throw new InvalidOperationException("No hay elementos en cola.");
+                }
+
+                // REPAIR (A2): reclamar (`Downloading`) en el mismo lock del
+                // snapshot. Antes el estado cambiaba tras esperar el
+                // semáforo, y una segunda llamada reprocesaba los ítems en espera.
+                foreach (var item in pending)
                 {
                     item.Status = DownloadStatus.Downloading;
                     item.Error = null;
                 }
-
-                item.LocalPath = await downloadAsync(item.Link);
-
-                lock (_gate)
-                {
-                    item.Status = DownloadStatus.Completed;
-                }
-
-                lock (_gate)
-                {
-                    results.Add(item);
-                }
+                generation = _generation;
             }
-            catch (Exception ex)
+
+            var effectiveMaxDegree = maxDegreeOfParallelism > 0 ? maxDegreeOfParallelism : _defaultMaxDegreeOfParallelism;
+            using var semaphore = new SemaphoreSlim(effectiveMaxDegree);
+            var results = new List<DownloadItem>(pending.Count);
+
+            await Task.WhenAll(pending.Select(async item =>
             {
-                lock (_gate)
+                var acquired = false;
+                try
                 {
-                    item.Error = ex.Message;
-                    item.Status = DownloadStatus.Failed;
-                    results.Add(item);
-                }
-            }
-            finally
-            {
-                semaphore.Release();
-            }
-        }));
+                    await semaphore.WaitAsync(cancellationToken);
+                    acquired = true;
+                    cancellationToken.ThrowIfCancellationRequested();
 
-        return results;
+                    var path = await downloadAsync(item.Link);
+
+                    lock (_gate)
+                    {
+                        // M7: ruta y estado se asignan en un solo bloque.
+                        item.LocalPath = path;
+                        item.Status = DownloadStatus.Completed;
+                        if (generation == _generation)
+                        {
+                            results.Add(item);
+                        }
+                    }
+                }
+                catch (OperationCanceledException)
+                {
+                    // REPAIR (A4): lo no iniciado vuelve a Queued; lo ya
+                    // iniciado queda como estaba (su delegado no recibe token).
+                    lock (_gate)
+                    {
+                        if (item.LocalPath is null && item.Status == DownloadStatus.Downloading)
+                        {
+                            item.Status = DownloadStatus.Queued;
+                        }
+                    }
+                    throw;
+                }
+                catch (Exception ex)
+                {
+                    lock (_gate)
+                    {
+                        item.Error = ex.Message;
+                        item.Status = DownloadStatus.Failed;
+                        if (generation == _generation)
+                        {
+                            results.Add(item);
+                        }
+                    }
+                }
+                finally
+                {
+                    if (acquired)
+                    {
+                        semaphore.Release();
+                    }
+                }
+            }));
+
+            return results;
+        }
+        finally
+        {
+            Interlocked.Exchange(ref _processAsyncRunning, 0);
+        }
     }
 
     public void Clear()
     {
         lock (_gate)
         {
+            // M7: invalida los resultados de cualquier proceso en curso; sus
+            // ítems huérfanos ya no se reportan como resultados de esta cola.
+            _generation++;
             _items.Clear();
         }
     }

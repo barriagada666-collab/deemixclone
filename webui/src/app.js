@@ -110,12 +110,18 @@ async function startApp() {
 
 	if (connectResponse.checkForUpdates) {
 		toast(i18n.t('toasts.checkingUpdates'), 'loading', false, 'updates-toast')
-		const updates = await fetchData('checkForUpdates')
-		store.dispatch('setUpdateInfo', updates).catch(console.error)
-		if (updates.updateAvailable) {
-			toast(i18n.t('toasts.updateAvailable'), 'browser_updated', true, 'updates-toast')
-		} else {
-			toast(i18n.t('toasts.noUpdateAvailable'), 'done', true, 'updates-toast')
+		try {
+			const updates = await fetchData('checkForUpdates')
+			await store.dispatch('setUpdateInfo', updates).catch(console.error)
+			if (updates.updateAvailable) {
+				toast(i18n.t('toasts.updateAvailable'), 'browser_updated', true, 'updates-toast')
+			} else {
+				toast(i18n.t('toasts.noUpdateAvailable'), 'done', true, 'updates-toast')
+			}
+		} catch (error) {
+			// REPAIR: always dismiss the loading toast, even on failure.
+			console.error(error)
+			toast(i18n.t('toasts.noUpdateAvailable'), 'error', true, 'updates-toast')
 		}
 	}
 }
@@ -225,13 +231,8 @@ function loggedIn(data) {
 
 /* ===== Socketio listeners ===== */
 
-// Debug messages for socketio
-socket.on('message', function (msg) {
-	console.log(msg)
-})
-socket.on('restoringQueue', function () {
-	toast(i18n.t('toasts.restoringQueue'), 'loading', false, 'restoring_queue')
-})
+// REPAIR: dead socket.io-era listeners (message/restoringQueue/errorMessage/
+// converting/toast) removed — nothing in the server emits those keys.
 
 socket.on('cancellingCurrentItem', function (uuid) {
 	toast(i18n.t('toasts.cancellingCurrentItem'), 'loading', false, 'cancelling_' + uuid)
@@ -242,26 +243,17 @@ socket.on('currentItemCancelled', function (uuid) {
 })
 
 socket.on('startAddingArtist', function (data) {
+	if (!data) return
 	toast(i18n.t('toasts.startAddingArtist', { artist: data.name }), 'loading', false, 'artist_' + data.id)
 })
 
 socket.on('finishAddingArtist', function (data) {
+	if (!data) return
 	toast(i18n.t('toasts.finishAddingArtist', { artist: data.name }), 'done', true, 'artist_' + data.id)
 })
 
-socket.on('startConvertingSpotifyPlaylist', function (id) {
-	toast(i18n.t('toasts.startConvertingSpotifyPlaylist'), 'loading', false, 'spotifyplaylist_' + id)
-})
-
-socket.on('finishConvertingSpotifyPlaylist', function (id) {
-	toast(i18n.t('toasts.finishConvertingSpotifyPlaylist'), 'done', true, 'spotifyplaylist_' + id)
-})
-
-socket.on('errorMessage', function (error) {
-	toast(error, 'error')
-})
-
 socket.on('queueError', function (queueItem) {
+	if (!queueItem) return
 	if (queueItem.errid) {
 		toast(queueItem.link + ' - ' + i18n.t(`errors.ids.${queueItem.errid}`), 'error')
 	} else {
@@ -270,6 +262,7 @@ socket.on('queueError', function (queueItem) {
 })
 
 socket.on('alreadyInQueue', function (data) {
+	if (!data) return
 	toast(i18n.t('toasts.alreadyInQueue', { item: data.title }), 'playlist_add_check')
 })
 
@@ -291,10 +284,12 @@ socket.on('queueErrorCantStream', function (bitrate) {
 })
 
 socket.on('startGeneratingItems', function (data) {
+	if (!data) return
 	toast(i18n.t('toasts.startGeneratingItems', { n: data.total }), 'loading', false, 'batch_' + data.uuid)
 })
 
 socket.on('finishGeneratingItems', function (data) {
+	if (!data) return
 	toast(i18n.t('toasts.finishGeneratingItems', { n: data.total }), 'done', true, 'batch_' + data.uuid)
 })
 window.addEventListener('deemix:toast', event => {
@@ -302,7 +297,3 @@ window.addEventListener('deemix:toast', event => {
 	if (msg) toast(msg, icon || 'error')
 })
 
-socket.on('toast', data => {
-	const { msg, icon, dismiss, id } = data
-	toast(msg, icon || null, dismiss !== undefined ? dismiss : true, id || null)
-})

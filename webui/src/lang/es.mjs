@@ -15,6 +15,7 @@ const es = {
 		cut: 'cortar',
 		copy: 'copiar',
 		copyLink: 'copiar vinculo',
+copyFailed: 'No se pudo copiar al portapapeles',
 		copyImageLink: 'copiar el vínculo de la imagen',
 		copyDeezerLink: 'copiar el vínculo de Deezer',
 		paste: 'pegar',

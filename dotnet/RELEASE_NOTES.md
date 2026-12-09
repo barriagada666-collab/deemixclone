@@ -1,10 +1,12 @@
-# DeemixClone v1.2.1 — Notas de lanzamiento
+# DeemixClone v1.2.2 — Notas de lanzamiento
 
 **Fecha:** 2026-12-09
 **Target:** `net11.0` (Core + UI Avalonia multiplataforma) · **C# 15** · SDK 11.0.101
 **Instalador:** Inno Setup 7.1.1 x64 (SHA256 verificado `8a5a6711c3766a6e5fb74f280ba0e3551e719ce94538d901fdbd1f8f9920b3f0`)
 
 ## Qué incluye
+
+- **Correcciones de la auditoría integral v1.2.2:** cola atómica y cancelable, parser estricto, tags seguros, log sincronizado, instancia única. Detalle en el CHANGELOG.
 
 - **UI Avalonia única para todo el proyecto** (reemplaza a la UI WinForms y a la app separada de macOS): misma aplicación para Windows y macOS, con tema oscuro Fluent en **paleta azul/morado** (degradados, sidebar de navegación, tarjetas y botones de acento).
 - Todo lo de v1.1.0: ecualizador peaking de 3 bandas, descargas multihilo, GUI con pestañas Catálogo/Descargas/Etiquetas ID3v1/Ecualizador/Acerca de y distribución macOS universal zero-dependencies.
@@ -21,11 +23,11 @@
 
 | Archivo | Descripción |
 |---|---|
-| `DeemixClone_v1.2.1_NET11_DEBUG.zip` | Build Debug con PDB portable |
-| `DeemixClone_v1.2.1_NET11_PORTABLE_ZERO_DEPENDENCIES.zip` | Portable Windows x64 |
-| `DeemixClone_v1.2.1_NET11_PORTABLE_ARM64_ZERO_DEPENDENCIES.zip` | Portable Windows ARM64 |
-| `DeemixClone_v1.2.1_NET11_SETUP_ZERO_DEPENDENCIES.exe` | Instalador Inno Setup 7.1.1 x64 |
-| `DeemixClone_v1.2.1_NET11_MACOS_UNIVERSAL_ZERO_DEPENDENCIES.zip` | macOS universal (x86_64 + arm64), single-file |
+| `DeemixClone_v1.2.2_NET11_DEBUG.zip` | Build Debug con PDB portable |
+| `DeemixClone_v1.2.2_NET11_PORTABLE_ZERO_DEPENDENCIES.zip` | Portable Windows x64 |
+| `DeemixClone_v1.2.2_NET11_PORTABLE_ARM64_ZERO_DEPENDENCIES.zip` | Portable Windows ARM64 |
+| `DeemixClone_v1.2.2_NET11_SETUP_ZERO_DEPENDENCIES.exe` | Instalador Inno Setup 7.1.1 x64 |
+| `DeemixClone_v1.2.2_NET11_MACOS_UNIVERSAL_ZERO_DEPENDENCIES.zip` | macOS universal (x86_64 + arm64), single-file |
 | `checksums_sha256.txt` | SHA256 de los artefactos Windows |
 | `checksums_macos_sha256.txt` | SHA256 del artefacto macOS |
 
@@ -33,7 +35,7 @@
 
 - Restauración limpia, compilación Debug y Release con **0 errores y 0 advertencias** (`-warnaserror`).
 - Análisis estático `dotnet format --verify-no-changes`.
-- **49/49 pruebas** superadas (34 originales + ecualizador + descargas en paralelo).
+- **74/74 pruebas** superadas (49 previas + 25 de regresión de la auditoría).
 - Publicación self-contained verificada para `win-x64`, `win-arm64`, `osx-arm64` y `osx-x64`; binario macOS universal creado con `lipo` y arranque verificado en Apple Silicon (M1).
 - Validación de artefactos y firma PE en CI; verificación de checksums antes de publicar el Release.
 

@@ -6,7 +6,7 @@
 		:class="{ 'tab-hidden': !isExpanded, 'w-8': !isExpanded }"
 		:data-label="$t('downloads')"
 		aria-label="downloads"
-		@transitionend="$refs.container.style.transition = ''"
+		@transitionend="onTransitionEnd($event)"
 	>
 		<!-- Drag handler -->
 		<div
@@ -17,38 +17,51 @@
 		></div>
 
 		<!-- Bar toggler -->
-		<i
+		<button
 			id="toggle_download_tab"
 			ref="toggler"
-			class="m-1 text-2xl cursor-pointer material-icons"
+			type="button"
+			:aria-expanded="isExpanded ? 'true' : 'false'"
+			:aria-label="$t('globals.toggle_download_tab_hint')"
+			class="m-1 text-2xl cursor-pointer material-icons queue-bar-btn"
 			:class="{ 'ml-1': !isExpanded, 'ml-5': isExpanded }"
 			:title="$t('globals.toggle_download_tab_hint')"
 			@click.prevent="toggleDownloadTab"
-		></i>
+		></button>
 
 		<!-- Queue buttons -->
 		<div
 			class="absolute top-0 right-0 transition-all duration-200 ease-in-out"
 			:class="{ 'opacity-0 invisible': !isExpanded, 'opacity-100 visible': isExpanded }"
 		>
-			<i
+			<button
 				v-if="clientMode"
-				class="m-1 text-2xl cursor-pointer material-icons"
+				type="button"
+				class="m-1 text-2xl cursor-pointer material-icons queue-bar-btn"
 				:title="$t('globals.open_downloads_folder')"
+				:aria-label="$t('globals.open_downloads_folder')"
 				@click="openDownloadsFolder"
 			>
 				folder_open
-			</i>
-			<i class="m-1 text-2xl cursor-pointer material-icons" :title="$t('globals.clean_queue_hint')" @click="cleanQueue">
+			</button>
+			<button
+				type="button"
+				class="m-1 text-2xl cursor-pointer material-icons queue-bar-btn"
+				:title="$t('globals.clean_queue_hint')"
+				:aria-label="$t('globals.clean_queue_hint')"
+				@click="cleanQueue"
+			>
 				clear_all
-			</i>
-			<i
-				class="m-1 text-2xl cursor-pointer material-icons"
+			</button>
+			<button
+				type="button"
+				class="m-1 text-2xl cursor-pointer material-icons queue-bar-btn"
 				:title="$t('globals.cancel_queue_hint')"
+				:aria-label="$t('globals.cancel_queue_hint')"
 				@click="cancelQueue"
 			>
 				delete_sweep
-			</i>
+			</button>
 		</div>
 
 		<div v-show="isExpanded" id="download_list" ref="list" class="w-full pr-2" :class="{ slim: isSlim }">
@@ -96,7 +109,7 @@ export default {
 			showTags: 'getShowBitrateTags'
 		}),
 		finishedWithoutErrors() {
-			const isCompletedWithoutErrors = el => (el.status || '') === 'download finished' && el.errors.length === 0
+			const isCompletedWithoutErrors = el => (el.status || '') === 'download finished' && !(el.errors || []).length
 
 			return Object.values(this.queueList).filter(isCompletedWithoutErrors)
 		}
@@ -118,7 +131,6 @@ export default {
 		socket.on('startDownload', this.startDownload)
 		socket.on('startConversion', this.startConversion)
 		socket.on('finishConversion', this.finishConversion)
-		// socket.on('init_downloadQueue', this.initQueue)
 		socket.on('addedToQueue', this.addToQueue)
 		socket.on('updateQueue', this.updateQueue)
 		socket.on('removedFromQueue', this.removeFromQueue)
@@ -132,31 +144,62 @@ export default {
 			})
 			.catch(console.error)
 
-		// Check if download tab has slim entries
-		if (localStorage.getItem('slimDownloads') === 'true') {
-			this.$refs.list.classList.add('slim')
-		}
+		// NOTE: the slim class comes from the reactive `:class` binding on
+		// #download_list; the old imperative classList.add here fought it.
 
 		if (this.isExpanded) {
 			this.setTabWidth(this.cachedTabWidth)
 		}
 
-		document.addEventListener('mouseup', () => {
-			document.removeEventListener('mousemove', this.handleDrag)
-		})
-
-		window.addEventListener('beforeunload', () => {
-			localStorage.setItem('downloadTabWidth', this.cachedTabWidth)
-		})
+		document.addEventListener('mouseup', this.onMouseUp)
+		window.addEventListener('beforeunload', this.onBeforeUnload)
+	},
+	beforeDestroy() {
+		// REPAIR: every listener registered in mounted() is removed here
+		// (socket singleton handlers previously accumulated forever).
+		socket.off('startDownload', this.startDownload)
+		socket.off('startConversion', this.startConversion)
+		socket.off('finishConversion', this.finishConversion)
+		socket.off('addedToQueue', this.addToQueue)
+		socket.off('updateQueue', this.updateQueue)
+		socket.off('removedFromQueue', this.removeFromQueue)
+		socket.off('finishDownload', this.finishDownload)
+		socket.off('removedAllDownloads', this.removeAllDownloads)
+		socket.off('removedFinishedDownloads', this.removedFinishedDownloads)
+		document.removeEventListener('mouseup', this.onMouseUp)
+		document.removeEventListener('mousemove', this.handleDrag)
+		window.removeEventListener('beforeunload', this.onBeforeUnload)
 	},
 	methods: {
+		onMouseUp() {
+			document.removeEventListener('mousemove', this.handleDrag)
+			localStorage.setItem('downloadTabWidth', this.cachedTabWidth)
+		},
+		onBeforeUnload() {
+			localStorage.setItem('downloadTabWidth', this.cachedTabWidth)
+		},
+		onTransitionEnd(event) {
+			if (event.target === this.$refs.container) {
+				this.$refs.container.style.transition = ''
+			}
+		},
 		...mapActions(['setErrors']),
 		onRemoveItem(uuid) {
 			socket.emit('removeFromQueue', uuid)
 		},
-		onRetryDownload(uuid) {
-			console.log("Retry", uuid)
-			postToServer('retryDownload', {uuid})
+		async onRetryDownload(uuid) {
+			try {
+				const result = await postToServer('retryDownload', { uuid })
+				if (result && result.result === false) {
+					toast(this.$t('toasts.loginFailed'), 'error')
+					return false
+				}
+				return true
+			} catch (error) {
+				console.error(error)
+				toast(this.$t('toasts.loginFailed'), 'error')
+				return false
+			}
 		},
 		setTabWidth(newWidth) {
 			if (undefined === newWidth) {
@@ -168,13 +211,10 @@ export default {
 			}
 		},
 		initQueue(data) {
-			const {
-				queueOrder: initQueue,
-				//		queueComplete: initQueueComplete,
-				current: currentItem,
-				queue: initQueueList,
-				restored
-			} = data
+			// REPAIR: tolerate empty/partial payloads instead of throwing.
+			const initQueue = Array.isArray(data?.queueOrder) ? data.queueOrder : []
+			const currentItem = data?.current
+			const initQueueList = data?.queue && typeof data.queue === 'object' ? data.queue : {}
 
 			const initQueueComplete = Object.values(initQueueList)
 				.filter(el => ['completed', 'withErrors', 'failed'].includes(el.status))
@@ -197,14 +237,12 @@ export default {
 				initQueueList[item].silent = true
 				this.addToQueue(initQueueList[item])
 			})
-
-			if (restored) {
-				toast(this.$t('toasts.queueRestored'), 'done', true, 'restoring_queue')
-				socket.emit('queueRestored')
-			}
 		},
 		addToQueue(queueItem, current = false) {
+			if (!queueItem) return
+
 			if (Array.isArray(queueItem)) {
+				if (queueItem.length === 0) return
 				if (queueItem.length > 1) {
 					queueItem.forEach(item => {
 						item.silent = true
@@ -229,7 +267,9 @@ export default {
 			this.$set(this.queueList, queueItem.uuid, queueItem)
 
 			// * Used when opening the app in another tab
-			const itemIsAlreadyDownloaded = queueItem.downloaded + queueItem.failed == queueItem.size
+			// REPAIR: size 0 items (0+0==0) were wrongly marked finished.
+			const itemIsAlreadyDownloaded =
+				queueItem.size > 0 && queueItem.downloaded + queueItem.failed == queueItem.size
 
 			if (itemIsAlreadyDownloaded) {
 				const itemIsNotInCompletedQueue = !this.queueComplete.includes(queueItem.uuid)
@@ -259,29 +299,29 @@ export default {
 			}
 		},
 		updateQueue(update) {
-			// downloaded and failed default to false?
+			if (!update) return
 			const { uuid, downloaded, failed, progress, conversion, error, data, errid, stack, postFailed } = update
 
-			if (uuid && this.queue.includes(uuid)) {
+			if (uuid && this.queueList[uuid]) {
 				if (downloaded) {
 					this.queueList[uuid].downloaded++
 				}
 
 				if (failed) {
 					this.queueList[uuid].failed++
-					this.queueList[uuid].errors.push({ message: error, data, errid, stack })
+					this.queueList[uuid].errors.push({ message: error, data, errid, stack, type: update.type || 'track' })
 				}
 
-				if (progress) {
+				if (progress !== undefined) {
 					this.queueList[uuid].progress = progress
 				}
 
-				if (conversion) {
+				if (conversion !== undefined) {
 					this.queueList[uuid].conversion = conversion
 				}
 
 				if (postFailed) {
-					this.queueList[uuid].errors.push({ message: error, data, stack })
+					this.queueList[uuid].errors.push({ message: error, data, stack, type: 'post' })
 				}
 			}
 		},
@@ -340,7 +380,7 @@ export default {
 		},
 		openDownloadsFolder() {
 			// if (this.clientMode) {
-			window.api.send('openDownloadsFolder')
+			window.api?.send('openDownloadsFolder')
 			// }
 		},
 		handleDrag(event) {
@@ -359,6 +399,7 @@ export default {
 			document.addEventListener('mousemove', this.handleDrag)
 		},
 		startDownload(uuid) {
+			if (!this.queueList[uuid]) return
 			this.$set(this.queueList[uuid], 'status', 'downloading')
 		},
 		finishDownload(uuid) {
@@ -366,6 +407,7 @@ export default {
 
 			if (!isInQueue) return
 
+			if (!this.queueList[uuid]) return
 			this.$set(this.queueList[uuid], 'status', 'download finished')
 			toast(this.$t('toasts.finishDownload', { item: this.queueList[uuid].title }), 'done')
 
@@ -381,22 +423,37 @@ export default {
 			}
 		},
 		startConversion(uuid) {
+			if (!this.queueList[uuid]) return
 			this.$set(this.queueList[uuid], 'status', 'converting')
 			this.$set(this.queueList[uuid], 'conversion', 0)
 		},
 		finishConversion(downloadObject) {
+			if (!downloadObject?.uuid || !this.queueList[downloadObject.uuid]) return
 			this.$set(this.queueList[downloadObject.uuid], 'size', downloadObject.size)
 		},
 		async showErrorsTab(item) {
 			await this.setErrors(item)
 
-			this.$router.push({ name: 'Errors' })
+			// REPAIR: duplicate navigation rejected unhandled before.
+			this.$router.push({ name: 'Errors' }).catch(() => {})
 		}
 	}
 }
 </script>
 
 <style scoped>
+.queue-bar-btn {
+	background: none;
+	border: 0;
+	padding: 0;
+	color: inherit;
+	font: inherit;
+	line-height: 1;
+}
+.queue-bar-btn:focus-visible {
+	outline: 2px solid var(--primary-color);
+	outline-offset: 2px;
+}
 #toggle_download_tab {
 	width: 25px;
 	height: 25px;

@@ -38,20 +38,22 @@ const actions = {
 	 * @param {AppInfo}	payload
 	 */
 	setAppInfo({ commit }, payload) {
-		commit('SET_CURRENT_COMMIT', payload.currentCommit)
-		commit('SET_DEEMIX_VERSION', payload.deemixVersion)
+		// REPAIR: tolerate empty payloads instead of throwing on destructure.
+		commit('SET_CURRENT_COMMIT', payload?.currentCommit ?? null)
+		commit('SET_DEEMIX_VERSION', payload?.deemixVersion ?? null)
 	},
 	setUpdateInfo({ commit }, payload) {
-		commit('SET_LATEST_COMMIT', payload.latestCommit)
-		commit('SET_UPDATE_AVAILABLE', payload.updateAvailable)
+		commit('SET_LATEST_COMMIT', payload?.latestCommit ?? null)
+		commit('SET_UPDATE_AVAILABLE', payload?.updateAvailable ?? false)
 	},
 	/**
 	 * @param {any}												action
 	 * @param {AppInfo['previewVolume']}	payload
 	 */
 	setPreviewVolume({ commit }, payload) {
-		commit('SET_PREVIEW_VOLUME', payload)
-		localStorage.setItem('previewVolume', payload.toString())
+		const volume = Math.min(100, Math.max(0, Math.round(Number(payload) || 0)))
+		commit('SET_PREVIEW_VOLUME', volume)
+		localStorage.setItem('previewVolume', volume.toString())
 	},
 	/**
 	 * @param {any}													action
@@ -59,7 +61,7 @@ const actions = {
 	 */
 	setSlimDownloads({ commit }, payload) {
 		commit('SET_SLIM_DOWNLOADS', payload)
-		localStorage.setItem('slimDownloads', payload.toString())
+		localStorage.setItem('slimDownloads', String(Boolean(payload)))
 	},
 	/**
 	 * @param {any}												action
@@ -67,7 +69,7 @@ const actions = {
 	 */
 	setSlimSidebar({ commit }, payload) {
 		commit('SET_SLIM_SIDEBAR', payload)
-		localStorage.setItem('slimSidebar', payload.toString())
+		localStorage.setItem('slimSidebar', String(Boolean(payload)))
 
 		// Moves all toast messages when the option changes
 		Array.from(document.getElementsByClassName('toastify')).forEach(toast => {
@@ -80,7 +82,7 @@ const actions = {
 	 */
 	setShowBitrateTags({ commit }, payload) {
 		commit('SET_SHOW_BITRATE_TAGS', payload)
-		localStorage.setItem('showBitrateTags', payload.toString())
+		localStorage.setItem('showBitrateTags', String(Boolean(payload)))
 	},
 	/**
 	 * @param {any}													action
@@ -88,7 +90,7 @@ const actions = {
 	 */
 	setShowSearchButton({ commit }, payload) {
 		commit('SET_SHOW_SEARCH_BUTTON', payload)
-		localStorage.setItem('showSearchButton', payload.toString())
+		localStorage.setItem('showSearchButton', String(Boolean(payload)))
 	}
 }
 

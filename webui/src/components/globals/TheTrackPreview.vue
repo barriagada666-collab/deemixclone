@@ -34,8 +34,10 @@ export default {
 	mounted() {
 		this.$refs.preview.volume = 1
 
-		this.$router.beforeEach((_, __, next) => {
-			this.stopStackedTabsPreview()
+		// REPAIR: keep the unregister fn and stop EVERY preview on navigation
+		// (cover previews kept playing after navigating away).
+		this._unregisterGuard = this.$router.beforeEach(async (_, __, next) => {
+			await this.stopAllPreviews()
 			next()
 		})
 
@@ -43,9 +45,25 @@ export default {
 		EventBus.$on('trackPreview:previewMouseEnter', this.previewMouseEnter)
 		EventBus.$on('trackPreview:previewMouseLeave', this.previewMouseLeave)
 	},
+	beforeDestroy() {
+		if (typeof this._unregisterGuard === 'function') this._unregisterGuard()
+		EventBus.$off('trackPreview:playPausePreview', this.playPausePreview)
+		EventBus.$off('trackPreview:previewMouseEnter', this.previewMouseEnter)
+		EventBus.$off('trackPreview:previewMouseLeave', this.previewMouseLeave)
+		this.$refs.preview?.pause()
+	},
 	methods: {
+		async safePlay() {
+			try {
+				await this.$refs.preview.play()
+			} catch (error) {
+				// REPAIR: switching tracks quickly aborts the previous play()
+				// (AbortError) — that rejection must not surface unhandled.
+				if (error?.name !== 'AbortError') console.warn('Preview play failed:', error)
+			}
+		},
 		async onCanPlay() {
-			await this.$refs.preview.play()
+			await this.safePlay()
 
 			this.previewStopped = false
 
@@ -68,11 +86,13 @@ export default {
 
 			this.previewStopped = true
 
-			document.querySelectorAll('a[playing] > .preview_controls').forEach(control => {
+			// REPAIR: the old 'a[playing]' selector never matched (callers use
+			// <span [playing]>) and '*' walked the whole document.
+			document.querySelectorAll('[playing] .preview_controls').forEach(control => {
 				control.style.opacity = 0
 			})
 
-			document.querySelectorAll('*').forEach(el => {
+			document.querySelectorAll('[playing]').forEach(el => {
 				el.removeAttribute('playing')
 			})
 
@@ -90,7 +110,7 @@ export default {
 
 			if (obj.hasAttribute('playing')) {
 				if (this.$refs.preview.paused) {
-					this.$refs.preview.play()
+					await this.safePlay()
 					this.previewStopped = false
 
 					icon.innerText = 'pause'
@@ -106,7 +126,7 @@ export default {
 					this.$refs.preview.pause()
 				}
 			} else {
-				document.querySelectorAll('*').forEach(el => {
+				document.querySelectorAll('[playing]').forEach(el => {
 					el.removeAttribute('playing')
 				})
 				obj.setAttribute('playing', true)
@@ -145,6 +165,22 @@ export default {
 			controls.forEach(control => {
 				control.removeAttribute('playing')
 				control.innerText = 'play_arrow'
+			})
+		},
+		async stopAllPreviews() {
+			// REPAIR: cover previews (span[playing]) also stop on navigation,
+			// not only stacked-tab playlist previews.
+			const playingEls = Array.prototype.slice.call(document.querySelectorAll('[playing]'))
+			if (playingEls.length === 0 && this.$refs.preview.paused) return
+
+			await adjustVolume(this.$refs.preview, 0, { duration: 250 })
+			this.$refs.preview.pause()
+			this.previewStopped = true
+
+			playingEls.forEach(el => el.removeAttribute('playing'))
+			document.querySelectorAll('.preview_controls, .preview_playlist_controls').forEach(el => {
+				el.textContent = 'play_arrow'
+				el.style.opacity = 0
 			})
 		},
 		previewMouseEnter(e) {

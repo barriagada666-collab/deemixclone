@@ -36,18 +36,35 @@ export class DeemixServer {
 		this.locationBase = locationBase
 		this.isSingleUser = singleuser
 
-		this.wss = new WsServer({ noServer: true })
+		this.wss = new WsServer({ noServer: true, maxPayload: 1_000_000 })
 		this.app = express()
 		this.server = http.createServer(this.app)
 
 		const listener: Listener = {
 			send: (key: string, data?: any) => {
-				const logLine = deemix.utils.formatListener(key, data)
-				if (logLine) logger.info(logLine)
+				// REPAIR (#8): formatListener can throw on partial payloads and
+				// client.send can throw on a closing socket — neither may
+				// propagate into Downloader.start()/generateDownloadObject.
+				try {
+					const logLine = deemix.utils.formatListener(key, data)
+					if (logLine) logger.info(logLine)
+				} catch (e: any) {
+					logger.error(`formatListener failed for ${key}: ${e?.message ?? e}`)
+				}
 				if (['downloadInfo', 'downloadWarn'].includes(key)) return
+				let payload: string
+				try {
+					payload = JSON.stringify({ key, data })
+				} catch {
+					return
+				}
 				this.wss.clients.forEach(client => {
 					if (client.readyState === WsOpen) {
-						client.send(JSON.stringify({ key, data }))
+						try {
+							client.send(payload)
+						} catch {
+							client.terminate()
+						}
 					}
 				})
 			}
@@ -138,10 +155,18 @@ export class DeemixServer {
 
 	/** Graceful shutdown: stop accepting connections and close websockets. */
 	async close(): Promise<void> {
+		// REPAIR: never hang shutdown on keep-alive sockets or a stuck
+		// download — bound the wait and force-close remaining connections.
 		for (const client of this.wss.clients) client.terminate()
-		await new Promise<void>(resolve => this.wss.close(() => resolve()))
+		await Promise.race([
+			new Promise<void>(resolve => this.wss.close(() => resolve())),
+			new Promise<void>(resolve => setTimeout(resolve, 2000))
+		])
 		if (this.server.listening) {
-			await new Promise<void>(resolve => this.server.close(() => resolve()))
+			const closed = new Promise<void>(resolve => this.server.close(() => resolve()))
+			const killer = this.server as any
+			if (typeof killer.closeAllConnections === 'function') killer.closeAllConnections()
+			await Promise.race([closed, new Promise<void>(resolve => setTimeout(resolve, 2000))])
 		}
 	}
 }

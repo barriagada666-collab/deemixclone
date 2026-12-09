@@ -874,13 +874,14 @@ export default {
 		// socket.on('accountChanged', this.accountChanged)
 		socket.on('familyAccounts', this.initAccounts)
 		if (this.clientMode) {
-			window.api.receive('downloadFolderSelected', this.downloadFolderSelected)
+			this._unsubscribeFolderSelected = window.api.receive('downloadFolderSelected', this.downloadFolderSelected)
 		}
 
 		this.$on('hook:destroyed', () => {
 			socket.off('updateSettings')
-			// socket.off('accountChanged')
 			socket.off('familyAccounts')
+			// REPAIR: preload subscriptions are now removable — use it.
+			if (typeof this._unsubscribeFolderSelected === 'function') this._unsubscribeFolderSelected()
 		})
 	},
 	methods: {

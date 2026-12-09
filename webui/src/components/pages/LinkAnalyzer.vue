@@ -287,6 +287,12 @@ export default {
 		},
 		addToQueue(e) {
 			sendAddToQueue(e.currentTarget.dataset.link)
+		},
+		openQualityModal() {
+			// REPAIR: this handler was referenced in the template but never
+			// implemented — right-click did nothing (and suppressed the
+			// native menu). It now opens the quality picker modal.
+			this.$root.$emit('QualityModal:open', this.link)
 		}
 	}
 }

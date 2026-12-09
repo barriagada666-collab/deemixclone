@@ -1,7 +1,16 @@
 <template>
-	<div v-show="open" id="modal_quality" ref="modal" class="smallmodal" @click="tryToDownloadTrack($event)">
+	<div
+		v-show="open"
+		id="modal_quality"
+		ref="modal"
+		class="smallmodal"
+		role="dialog"
+		aria-modal="true"
+		aria-label="Quality"
+		@click="tryToDownloadTrack($event)"
+	>
 		<div class="smallmodal-content">
-			<button class="btn btn-primary quality-button" data-quality-value="9">
+			<button ref="firstButton" class="btn btn-primary quality-button" data-quality-value="9">
 				{{ $t('globals.download', { thing: 'FLAC' }) }}
 			</button>
 			<button class="btn btn-primary quality-button" data-quality-value="3">
@@ -29,36 +38,64 @@ import { sendAddToQueue } from '@/utils/downloads'
 export default {
 	data: () => ({
 		open: false,
-		url: ''
+		url: '',
+		closeTimer: null
 	}),
 	mounted() {
 		this.$root.$on('QualityModal:open', this.openModal)
-		this.$refs.modal.addEventListener('webkitAnimationEnd', this.handleAnimationEnd)
+		this.$refs.modal.addEventListener('animationend', this.handleAnimationEnd)
+		document.addEventListener('keydown', this.onKeydown)
+	},
+	beforeDestroy() {
+		this.$root.$off('QualityModal:open', this.openModal)
+		this.$refs.modal?.removeEventListener('animationend', this.handleAnimationEnd)
+		document.removeEventListener('keydown', this.onKeydown)
+		this.clearCloseTimer()
 	},
 	methods: {
 		tryToDownloadTrack(event) {
 			const { target } = event
 
-			this.$refs.modal.classList.add('animated', 'fadeOut')
-
 			// If true, the click did not happen on a button but outside
-			if (!target.matches('.quality-button')) return
+			if (!target.matches('.quality-button')) {
+				this.closeModal()
+				return
+			}
 
 			sendAddToQueue(this.url, target.dataset.qualityValue)
+			this.closeModal()
 		},
 		openModal(link) {
 			this.url = link
+			this.clearCloseTimer()
 			this.open = true
 			this.$refs.modal.classList.add('animated', 'fadeIn')
+			this.$nextTick(() => this.$refs.firstButton?.focus())
+		},
+		closeModal() {
+			// REPAIR: never depend on a CSS animation event to close (the
+			// animate.css keyframes were never imported, so the modal could
+			// trap the whole UI forever). Fade class + timer fallback.
+			this.$refs.modal.classList.add('animated', 'fadeOut')
+			this.clearCloseTimer()
+			this.closeTimer = setTimeout(() => {
+				this.open = false
+			}, 350)
+		},
+		clearCloseTimer() {
+			if (this.closeTimer) {
+				clearTimeout(this.closeTimer)
+				this.closeTimer = null
+			}
+		},
+		onKeydown(event) {
+			if (this.open && event.key === 'Escape') this.closeModal()
 		},
 		handleAnimationEnd(event) {
-			const { animationName } = event
-
-			this.$refs.modal.classList.remove('animated', animationName)
-
-			if (animationName === 'fadeIn') return
-
-			this.open = false
+			if (event.animationName === 'fadeOut') {
+				this.clearCloseTimer()
+				this.open = false
+			}
 		}
 	}
 }

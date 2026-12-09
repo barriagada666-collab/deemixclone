@@ -58,7 +58,7 @@ public sealed class DownloadQueueParallelTests
     public async Task Cola_MarcaFalloSinBloquearLosDemasTrabajos()
     {
         var queue = new DownloadQueue();
-        var failing = queue.Enqueue(LinkParser.Parse("https://open.spotify.com/track/abc"));
+        var failing = queue.Enqueue(LinkParser.Parse("https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC"));
         var ok = queue.Enqueue(LinkParser.Parse("C:/music/ok.mp3"));
 
         var results = await queue.ProcessAsync(

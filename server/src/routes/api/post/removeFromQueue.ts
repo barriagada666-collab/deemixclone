@@ -5,7 +5,8 @@ const path = '/removeFromQueue'
 const handler: ApiHandler['handler'] = (req, res) => {
 	const deemix = req.app.get('deemix')
 	const { uuid } = req.query
-	if (uuid) {
+	// REPAIR (#11): only accept a single string uuid (arrays from ?uuid[]= are rejected).
+	if (typeof uuid === 'string' && uuid) {
 		deemix.cancelDownload(uuid)
 		res.send({ result: true })
 	} else {

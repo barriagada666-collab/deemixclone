@@ -22,7 +22,7 @@ public sealed class EdgeCaseTests
 
     [Theory]
     [InlineData("https://www.deezer.com/fr/track/987?utm=1", "987")]
-    [InlineData("https://open.spotify.com/intl-es/album/abc123", "abc123")]
+    [InlineData("https://open.spotify.com/intl-es/album/4uLU6hMCjMI75M1A2tKUQC", "4uLU6hMCjMI75M1A2tKUQC")]
     [InlineData("https://music.apple.com/cl/album/x/12345?i=67890", "67890")]
     public void Parse_PrefijosYParametrosExtraenId(string input, string expectedId)
     {

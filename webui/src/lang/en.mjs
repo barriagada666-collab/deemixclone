@@ -15,6 +15,7 @@ const en = {
 		cut: 'cut',
 		copy: 'copy',
 		copyLink: 'copy link',
+copyFailed: 'Could not copy to clipboard',
 		copyImageLink: 'copy image link',
 		copyDeezerLink: 'copy deezer link',
 		paste: 'paste',

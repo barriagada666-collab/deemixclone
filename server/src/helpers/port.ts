@@ -13,10 +13,12 @@ export function normalizePort(portString: string): Port {
 		return portString
 	}
 
-	if (port >= 0) {
+	if (port >= 0 && port <= 65535) {  // 0 = ephemeral port
 		// port number
 		return port
 	}
 
+	// REPAIR: reject 0/out-of-range here instead of crashing listen() with
+	// ERR_OUT_OF_RANGE later (named pipes still pass through above).
 	return false
 }

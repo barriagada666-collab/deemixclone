@@ -1,15 +1,15 @@
 <template>
 	<div>
-		<div id="deezer_not_available" class="warning hide">
+		<div id="deezer_not_available" class="warning hide" role="alert">
 			<i class="material-icons">warning</i> {{ $t('toasts.deezerNotAvailable') }}
 		</div>
-		<div id="deezer_not_reachable" class="warning hide">
+		<div id="deezer_not_reachable" class="warning hide" role="alert">
 			<i class="material-icons">warning</i> {{ $t('toasts.deezerNotReachable') }}
 		</div>
 	</div>
 </template>
 
-<style>
+<style scoped>
 #deezer_not_available {
 	background-color: hsl(53, 98%, 47%);
 	color: rgba(0, 0, 0, 0.75);

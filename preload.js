@@ -13,8 +13,12 @@ contextBridge.exposeInMainWorld('api', {
 		ipcRenderer.send(channel, data)
 	},
 	receive: (channel, func) => {
-		if (!RECEIVE_CHANNELS.includes(channel) || typeof func !== 'function') return
+		if (!RECEIVE_CHANNELS.includes(channel) || typeof func !== 'function') return undefined
 		// Deliberately strip the event object (it includes `sender`).
-		ipcRenderer.on(channel, (event, ...args) => func(...args))
+		// REPAIR: keep a reference to the wrapper and return an unsubscribe
+		// function so listeners do not accumulate across remounts.
+		const wrapper = (event, ...args) => func(...args)
+		ipcRenderer.on(channel, wrapper)
+		return () => ipcRenderer.removeListener(channel, wrapper)
 	}
 })

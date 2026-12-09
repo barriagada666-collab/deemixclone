@@ -8,72 +8,88 @@ const sharedOptions = {
 }
 
 const toastsWithId = {}
+const dismissTimers = {}
+
+function escapeAttrValue(value) {
+	return String(value).replace(/["\\]/g, '\\$&')
+}
+
+function queryToastsById(id) {
+	return document.querySelectorAll(`div.toastify[toast_id="${escapeAttrValue(id)}"]`)
+}
+
+function buildIconNode(icon) {
+	const iconNode = document.createElement('span')
+	iconNode.classList.add('toast-icon')
+
+	if (icon == null) {
+		iconNode.appendChild(document.createTextNode(''))
+	} else if (icon === 'loading') {
+		const loader = document.createElement('div')
+		loader.classList.add('circle-loader')
+		iconNode.appendChild(loader)
+	} else {
+		const materialIcon = document.createElement('i')
+		materialIcon.classList.add('material-icons')
+		materialIcon.appendChild(document.createTextNode(icon))
+		iconNode.appendChild(materialIcon)
+	}
+	return iconNode
+}
+
+function scheduleDismiss(id, toastObj) {
+	// REPAIR: clear any previous timer for this id (repeated updates used
+	// to race: an older timer deleted the map entry under a newer toast).
+	if (dismissTimers[id]) clearTimeout(dismissTimers[id])
+	dismissTimers[id] = setTimeout(() => {
+		delete dismissTimers[id]
+		toastObj.hideToast()
+		delete toastsWithId[id]
+	}, 3000)
+}
 
 export const toast = function (msg, icon = null, dismiss = true, id = null) {
-	if (toastsWithId[id]) {
+	// REPAIR: if a previous toast with this id already expired (its DOM node
+	// is gone), fall through and create a fresh one instead of updating a
+	// ghost entry that never renders.
+	const existingElements = id && toastsWithId[id] ? queryToastsById(id) : []
+
+	if (existingElements.length > 0) {
 		const toastObj = toastsWithId[id]
 
-		const toastElement = document.querySelectorAll(`div.toastify[toast_id=${id}]`)
-
 		if (msg) {
-			toastElement.forEach(toast => {
-				const messages = toast.querySelectorAll('.toast-message')
-
-				messages.forEach(message => {
+			existingElements.forEach(toastEl => {
+				toastEl.querySelectorAll('.toast-message').forEach(message => {
 					message.innerText = msg
 				})
 			})
 		}
 
 		if (icon) {
-			const iconNode = document.createElement('span')
-			iconNode.classList.add('toast-icon')
-
-			if (icon === 'loading') {
-				const loader = document.createElement('div')
-				loader.classList.add('circle-loader')
-				iconNode.appendChild(loader)
-			} else {
-				const materialIcon = document.createElement('i')
-				materialIcon.classList.add('material-icons')
-				materialIcon.appendChild(document.createTextNode(icon))
-				iconNode.appendChild(materialIcon)
-			}
-
-			toastElement.forEach(toast => {
-				const icons = toast.querySelectorAll('.toast-icon')
-
-				icons.forEach(toastIcon => {
-					toastIcon.parentNode.replaceChild(iconNode, toastIcon)
+			existingElements.forEach(toastEl => {
+				toastEl.querySelectorAll('.toast-icon').forEach(toastIcon => {
+					// REPAIR: clone per target — reusing one node moved it,
+					// leaving only the last toast with an icon.
+					toastIcon.parentNode.replaceChild(buildIconNode(icon), toastIcon)
 				})
 			})
 		}
 		if (dismiss !== null && dismiss) {
-			toastElement.forEach(toast => {
-				toast.classList.add('dismissable')
+			existingElements.forEach(toastEl => {
+				toastEl.classList.add('dismissable')
 			})
-
-			setTimeout(() => {
-				toastObj.hideToast()
-
-				delete toastsWithId[id]
-			}, 3000)
+			scheduleDismiss(id, toastObj)
 		}
 	} else {
-		const iconNode = document.createElement('span')
-		iconNode.classList.add('toast-icon')
-		if (icon == null) {
-			iconNode.appendChild(document.createTextNode(''))
-		} else if (icon === 'loading') {
-			const loader = document.createElement('div')
-			loader.classList.add('circle-loader')
-			iconNode.appendChild(loader)
-		} else {
-			const materialIcon = document.createElement('i')
-			materialIcon.classList.add('material-icons')
-			materialIcon.appendChild(document.createTextNode(icon))
-			iconNode.appendChild(materialIcon)
+		if (id) {
+			delete toastsWithId[id]
+			if (dismissTimers[id]) {
+				clearTimeout(dismissTimers[id])
+				delete dismissTimers[id]
+			}
 		}
+
+		const iconNode = buildIconNode(icon)
 		const messageNode = document.createElement('span')
 		messageNode.classList.add('toast-message')
 		messageNode.appendChild(document.createTextNode(msg))
@@ -91,7 +107,7 @@ export const toast = function (msg, icon = null, dismiss = true, id = null) {
 				let dismissable = true
 
 				if (id) {
-					const toastClasses = document.querySelector(`div.toastify[toast_id=${id}]`).classList
+					const toastClasses = document.querySelector(`div.toastify[toast_id="${escapeAttrValue(id)}"]`)?.classList
 
 					if (toastClasses) {
 						dismissable = Array.prototype.slice.call(toastClasses).includes('dismissable')
@@ -102,6 +118,10 @@ export const toast = function (msg, icon = null, dismiss = true, id = null) {
 
 					if (id) {
 						delete toastsWithId[id]
+						if (dismissTimers[id]) {
+							clearTimeout(dismissTimers[id])
+							delete dismissTimers[id]
+						}
 					}
 				}
 			},
@@ -109,6 +129,10 @@ export const toast = function (msg, icon = null, dismiss = true, id = null) {
 				x: localStorage.getItem('slimSidebar') === 'true' ? '3rem' : '14rem'
 			}
 		}).showToast()
+
+		// Announce to assistive technology.
+		toastObj.toastElement?.setAttribute('aria-live', 'polite')
+
 		if (id) {
 			toastsWithId[id] = toastObj
 

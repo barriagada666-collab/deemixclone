@@ -7,6 +7,7 @@ import session from 'express-session'
 
 import { WEBUI_DIR } from './helpers/paths'
 import { logger as winstonLogger } from './helpers/logger'
+import { touchSessionDZ } from './app'
 
 const MemoryStore = require('memorystore')(session)
 
@@ -62,6 +63,12 @@ export function registerMiddlewares(app: Application) {
 			'Content-Security-Policy',
 			"default-src 'self' 'unsafe-inline' 'unsafe-eval' data: blob: https: ws: wss:; img-src 'self' data: blob: https:; media-src 'self' blob: https:"
 		)
+		next()
+	})
+
+	// REPAIR (#10): keep sessionDZ last-seen timestamps fresh for sweeping.
+	app.use((req, _res, next) => {
+		touchSessionDZ(req.sessionID)
 		next()
 	})
 

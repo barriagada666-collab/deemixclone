@@ -2,6 +2,23 @@
 
 Formato: [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). Versiones: [Semantic Versioning](https://semver.org/lang/es/).
 
+## [1.2.2] - 2026-12-09
+
+### Fixed (auditoría integral)
+
+- `DownloadQueue`: `ProcessOne` reclama el ítem atómicamente (antes dos llamadas concurrentes duplicaban descargas); `ProcessAsync` reclama al hacer snapshot y rechaza ejecuciones concurrentes, con `CancellationToken` (lo no iniciado vuelve a `Queued`); `Clear()` invalida resultados huérfanos.
+- `LocalFileDownloader`: mensajes separados (remoto no implementado vs. ruta local inexistente), destino único sin sobrescribir, auto-copia segura, copia a temporal + movimiento atómico y variante asíncrona cancelable.
+- `MetadataTagger`: rechaza texto no-ASCII (antes se convertía en `?` en silencio) y extensiones distintas de `.mp3`; género ID3v1 corregido a 255; lectura en una sola apertura.
+- `LinkParser`: parseo estricto por URI con allowlist exacta de hosts y validación de IDs (fuera falsos positivos `evil-deezer.com`, IDs truncados y `.mp3` remotos clasificados como locales).
+- `DataPaths.AppendLog`: escritura sincronizada con reintentos y rotación a ~1 MB.
+- `PeakingEqualizer`: `NaN`/infinito y tasas de muestreo inválidas se rechazan.
+- UI: botones de proceso deshabilitados durante la operación, cancelación al cerrar la ventana, validación de enlace vacío/duplicado, etiquetas en segundo plano, instancia única y versión leída del ensamblado.
+- Documentación alineada con el código (sin referencias a WinForms/WAV/registro/diálogos inexistentes).
+
+### Added
+
+- 25 pruebas de regresión de la auditoría (74 en total).
+
 ## [1.2.1] - 2026-12-09
 
 ### Changed

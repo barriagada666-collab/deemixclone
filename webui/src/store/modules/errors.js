@@ -26,11 +26,18 @@ const getters = {
 
 const mutations = {
 	SET_ERRORS(state, payload) {
-		// The payload has useless data for the GUI, so only the needed data is saved in the store
+		// REPAIR: missing fields keep their defaults (writing undefined for
+		// `errors` crashed the Errors page on .forEach), and the errors
+		// array is cloned so the store never aliases the download queue's
+		// live array.
+		const source = payload && typeof payload === 'object' ? payload : {}
 		for (const errorName in state) {
 			// eslint-disable-next-line no-prototype-builtins
-			if (state.hasOwnProperty(errorName)) {
-				state[errorName] = payload[errorName]
+			if (!state.hasOwnProperty(errorName)) continue
+			if (errorName === 'errors') {
+				state.errors = Array.isArray(source.errors) ? [...source.errors] : []
+			} else if (source[errorName] !== undefined) {
+				state[errorName] = source[errorName]
 			}
 		}
 	}

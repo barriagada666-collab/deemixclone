@@ -18,14 +18,15 @@ export async function getSettingsData() {
  * @returns	{number}
  */
 export function getInitialPreviewVolume() {
-	let volume = parseInt(localStorage.getItem('previewVolume'))
+	let volume = parseInt(localStorage.getItem('previewVolume'), 10)
 
 	if (isNaN(volume)) {
 		volume = 80 // Default
 		localStorage.setItem('previewVolume', volume.toString())
 	}
 
-	return volume
+	// REPAIR: clamp corrupt stored values (assigning >1 to audio.volume throws).
+	return Math.min(100, Math.max(0, volume))
 }
 
 /**

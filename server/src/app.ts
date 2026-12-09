@@ -42,6 +42,13 @@ export function safeUnlink(file: string) {
 	fs.rmSync(file, { force: true })
 }
 
+/** Atomic JSON write (tmp + rename): a crash mid-write never truncates queue files. */
+export function writeJsonAtomic(file: string, data: unknown) {
+	const tmp = `${file}.tmp-${process.pid}`
+	fs.writeFileSync(tmp, JSON.stringify(data))
+	fs.renameSync(tmp, file)
+}
+
 /** Native fetch (Node >= 18) with an overall timeout. Replaces `got`. */
 async function fetchText(url: string, headers?: Record<string, string>): Promise<string> {
 	const response = await fetch(url, {
@@ -85,10 +92,65 @@ export function compareVersions(a: ParsedVersion, b: ParsedVersion): number {
 
 export const sessionDZ: any = {}
 
+// REPAIR (#10): sessionDZ entries were never evicted (unbounded growth of
+// Deezer instances, one per session id ever seen). Track last-seen per
+// session and sweep entries idle longer than the session store lifetime.
+const sessionLastSeen = new Map<string, number>()
+const SESSION_MAX_IDLE_MS = 24 * 60 * 60 * 1000
+
+export function touchSessionDZ(sessionId: string | undefined) {
+	if (!sessionId) return
+	sessionLastSeen.set(sessionId, Date.now())
+	if (sessionLastSeen.size > 1000) sweepSessionDZ()
+}
+
+export function sweepSessionDZ() {
+	const cutoff = Date.now() - SESSION_MAX_IDLE_MS
+	for (const [id, lastSeen] of sessionLastSeen) {
+		if (lastSeen < cutoff) {
+			delete sessionDZ[id]
+			sessionLastSeen.delete(id)
+		}
+	}
+}
+
+/**
+ * REPAIR (#14): dz.current_user / dz.childs contain `license_token` (and
+ * other internals) that the webui never uses. Strip everything except the
+ * fields the GUI actually reads before sending user objects over HTTP.
+ */
+const USER_FIELDS = [
+	'id',
+	'name',
+	'picture',
+	'country',
+	'can_stream_hq',
+	'can_stream_lossless',
+	'loved_tracks',
+	'parent_id',
+	'parent_name',
+	'is_verified',
+	'user_id'
+] as const
+
+export function sanitizeUser(user: any): any {
+	if (!user || typeof user !== 'object') return {}
+	const clean: Record<string, any> = {}
+	for (const field of USER_FIELDS) {
+		if (field in user) clean[field] = user[field]
+	}
+	return clean
+}
+
+export function sanitizeUsers(users: any): any {
+	return Array.isArray(users) ? users.map(sanitizeUser) : users
+}
+
 export class DeemixApp {
 	queueOrder: string[]
 	queue: any
 	currentJob: any
+	cancelledUuids: Set<string>
 
 	deezerAvailable: string | null
 	latestVersion: string | null
@@ -104,6 +166,7 @@ export class DeemixApp {
 		this.queueOrder = []
 		this.queue = {}
 		this.currentJob = null
+		this.cancelledUuids = new Set()
 
 		this.plugins = {
 			// eslint-disable-next-line new-cap
@@ -118,7 +181,8 @@ export class DeemixApp {
 	}
 
 	async isDeezerAvailable(): Promise<string> {
-		if (this.deezerAvailable === null) {
+		// REPAIR: a transient 'no-network' result is no longer cached forever.
+		if (this.deezerAvailable === null || this.deezerAvailable === 'no-network') {
 			let body: string
 			try {
 				// NOTE: TLS verification is intentionally NOT disabled here.
@@ -139,7 +203,8 @@ export class DeemixApp {
 	}
 
 	async getLatestVersion(force = false): Promise<string | null> {
-		if ((this.latestVersion === null || force) && !this.settings.disableUpdateCheck) {
+		// REPAIR: a transient 'NotFound' is no longer cached forever.
+		if ((this.latestVersion === null || this.latestVersion === 'NotFound' || force) && !this.settings.disableUpdateCheck) {
 			try {
 				this.latestVersion = (await fetchText('https://deemix.app/gui/latest')).trim()
 			} catch (e) {
@@ -232,120 +297,184 @@ export class DeemixApp {
 		const slimmedObjects: any[] = []
 
 		downloadObjs.forEach((downloadObj: any) => {
-			// Check if element is already in queue
-			if (Object.keys(this.queue).includes(downloadObj.uuid) && !retry) {
-				this.listener.send('alreadyInQueue', downloadObj.getEssentialDict())
-				return
+			try {
+				// Check if element is already in queue
+				if (Object.keys(this.queue).includes(downloadObj.uuid) && !retry) {
+					this.listener.send('alreadyInQueue', downloadObj.getEssentialDict())
+					return
+				}
+
+				// REPAIR (#9): serialize everything BEFORE mutating state or
+				// disk, so a failure cannot leave a half-persisted item whose
+				// uuid is in queueOrder but has no file (or vice versa).
+				const essential = downloadObj.getEssentialDict()
+				const savedObject = downloadObj.toDict()
+				savedObject.status = 'inQueue'
+				const slimmed = downloadObj.getSlimmedDict()
+
+				ensureDir(configFolder + 'queue')
+				writeJsonAtomic(configFolder + `queue${sep}${downloadObj.uuid}.json`, savedObject)
+
+				this.queueOrder.push(downloadObj.uuid)
+				essential.status = 'inQueue'
+				this.queue[downloadObj.uuid] = essential
+				writeJsonAtomic(configFolder + `queue${sep}order.json`, this.queueOrder)
+
+				slimmedObjects.push(slimmed)
+			} catch (e: any) {
+				logger.error(e)
+				this.listener.send('queueError', { link: downloadObj?.uuid, error: e?.message })
 			}
-
-			// Save queue status when adding something to the queue
-			ensureDir(configFolder + 'queue')
-
-			this.queueOrder.push(downloadObj.uuid)
-			fs.writeFileSync(configFolder + `queue${sep}order.json`, JSON.stringify(this.queueOrder))
-			this.queue[downloadObj.uuid] = downloadObj.getEssentialDict()
-			this.queue[downloadObj.uuid].status = 'inQueue'
-
-			const savedObject = downloadObj.toDict()
-			savedObject.status = 'inQueue'
-			fs.writeFileSync(configFolder + `queue${sep}${downloadObj.uuid}.json`, JSON.stringify(savedObject))
-
-			slimmedObjects.push(downloadObj.getSlimmedDict())
 		})
 		if (slimmedObjects.length === 1) this.listener.send('addedToQueue', slimmedObjects[0])
 		else this.listener.send('addedToQueue', slimmedObjects)
 
-		this.startQueue(dz)
+		void this.startQueue(dz).catch((e: any) => logger.error(e))
 		return slimmedObjects
 	}
 
 	async startQueue(dz: any): Promise<any> {
-		do {
+		// REPAIR (#1/#4): every per-item failure (corrupt queue file, converter
+		// rejection, Downloader.start() network/disk errors) is caught here,
+		// the item is marked failed, currentJob is ALWAYS reset in finally,
+		// and the loop continues. Previously a single failure left
+		// currentJob stuck (queue dead until restart) and the unhandled
+		// rejection killed the process via winston handleRejections.
+		while (true) {
 			if (this.currentJob !== null || this.queueOrder.length === 0) {
-				// Should not start another download
 				return null
 			}
 			this.currentJob = true // lock currentJob
 
-			let currentUUID: string
-			do {
-				currentUUID = this.queueOrder.shift() || ''
-			} while (this.queue[currentUUID] === undefined && this.queueOrder.length)
-			if (this.queue[currentUUID] === undefined) {
-				fs.writeFileSync(configFolder + `queue${sep}order.json`, JSON.stringify(this.queueOrder))
-				this.currentJob = null
-				return null
-			}
-			this.queue[currentUUID].status = 'downloading'
-			const currentItem: any = JSON.parse(fs.readFileSync(configFolder + `queue${sep}${currentUUID}.json`).toString())
-			let downloadObject: any
-			switch (currentItem.__type__) {
-				case 'Single':
-					downloadObject = new Single(currentItem)
-					break
-				case 'Collection':
-					downloadObject = new Collection(currentItem)
-					break
-				case 'Convertable':
-					downloadObject = new Convertable(currentItem)
-					downloadObject = await this.plugins[downloadObject.plugin].convert(
-						dz,
-						downloadObject,
-						this.settings,
-						this.listener
-					)
-					fs.writeFileSync(
-						configFolder + `queue${sep}${downloadObject.uuid}.json`,
-						JSON.stringify({ ...downloadObject.toDict(), status: 'inQueue' })
-					)
-					break
-				default:
-					logger.error(`Unknown download object type: ${currentItem.__type__}`)
-					delete this.queue[currentUUID]
-					safeUnlink(configFolder + `queue${sep}${currentUUID}.json`)
-					this.currentJob = null
-					return this.startQueue(dz)
-			}
-			this.currentJob = new Downloader(dz, downloadObject, this.settings, this.listener)
-			this.listener.send('startDownload', currentUUID)
-			await this.currentJob.start()
-
-			if (!downloadObject.isCanceled) {
-				// Set status
-				if (downloadObject.failed === downloadObject.size && downloadObject.size !== 0) {
-					this.queue[currentUUID].status = 'failed'
-				} else if (downloadObject.failed > 0) {
-					this.queue[currentUUID].status = 'withErrors'
-				} else {
-					this.queue[currentUUID].status = 'completed'
+			let currentUUID = ''
+			try {
+				let found = false
+				while (this.queueOrder.length > 0) {
+					currentUUID = this.queueOrder.shift() || ''
+					if (this.queue[currentUUID] !== undefined) {
+						found = true
+						break
+					}
+				}
+				if (!found) {
+					writeJsonAtomic(configFolder + `queue${sep}order.json`, this.queueOrder)
+					return null
 				}
 
-				const savedObject = downloadObject.getSlimmedDict()
-				savedObject.status = this.queue[currentUUID].status
+				this.queue[currentUUID].status = 'downloading'
+				const currentItem: any = JSON.parse(
+					fs.readFileSync(configFolder + `queue${sep}${currentUUID}.json`).toString()
+				)
 
-				// Save queue status
-				this.queue[currentUUID] = savedObject
-				fs.writeFileSync(configFolder + `queue${sep}${currentUUID}.json`, JSON.stringify(savedObject))
+				let downloadObject: any
+				switch (currentItem.__type__) {
+					case 'Single':
+						downloadObject = new Single(currentItem)
+						break
+					case 'Collection':
+						downloadObject = new Collection(currentItem)
+						break
+					case 'Convertable': {
+						downloadObject = new Convertable(currentItem)
+						const plugin = this.plugins[downloadObject.plugin]
+						if (!plugin?.convert) throw new Error(`Missing converter plugin: ${downloadObject.plugin}`)
+						downloadObject = await plugin.convert(dz, downloadObject, this.settings, this.listener)
+						// REPAIR (#4): the item may have been cancelled while
+						// converting (currentJob is still the `true` sentinel, so
+						// marking downloadObject.isCanceled was impossible). Re-check
+						// the cancellation set and queue presence before persisting
+						// or starting anything.
+						if (this.cancelledUuids.has(currentUUID) || this.queue[currentUUID] === undefined) {
+							logger.info(`Skipping cancelled item ${currentUUID} after conversion`)
+							continue
+						}
+						writeJsonAtomic(configFolder + `queue${sep}${downloadObject.uuid}.json`, {
+							...downloadObject.toDict(),
+							status: 'inQueue'
+						})
+						break
+					}
+					default:
+						logger.error(`Unknown download object type: ${currentItem.__type__}`)
+						delete this.queue[currentUUID]
+						safeUnlink(configFolder + `queue${sep}${currentUUID}.json`)
+						continue
+				}
+
+				if (this.cancelledUuids.has(currentUUID) || this.queue[currentUUID] === undefined) {
+					logger.info(`Skipping cancelled item ${currentUUID}`)
+					continue
+				}
+
+				this.currentJob = new Downloader(dz, downloadObject, this.settings, this.listener)
+				this.listener.send('startDownload', currentUUID)
+				await this.currentJob.start()
+
+				if (!downloadObject.isCanceled && this.queue[currentUUID] !== undefined) {
+					if (downloadObject.failed === downloadObject.size && downloadObject.size !== 0) {
+						this.queue[currentUUID].status = 'failed'
+					} else if (downloadObject.failed > 0) {
+						this.queue[currentUUID].status = 'withErrors'
+					} else {
+						this.queue[currentUUID].status = 'completed'
+					}
+
+					const savedObject = downloadObject.getSlimmedDict()
+					savedObject.status = this.queue[currentUUID].status
+					this.queue[currentUUID] = savedObject
+					writeJsonAtomic(configFolder + `queue${sep}${currentUUID}.json`, savedObject)
+				}
+			} catch (e: any) {
+				logger.error(e)
+				if (currentUUID && this.queue[currentUUID] !== undefined && !this.cancelledUuids.has(currentUUID)) {
+					this.queue[currentUUID].status = 'failed'
+					try {
+						const slimmed = this.currentJob?.downloadObject?.getSlimmedDict?.()
+						if (slimmed) {
+							slimmed.status = 'failed'
+							this.queue[currentUUID] = slimmed
+						}
+						if (this.queue[currentUUID]) {
+							writeJsonAtomic(configFolder + `queue${sep}${currentUUID}.json`, this.queue[currentUUID])
+						}
+					} catch (persistError: any) {
+						logger.error(persistError)
+					}
+				}
+				this.listener.send('queueError', { link: currentUUID, error: e?.message })
+			} finally {
+				this.currentJob = null
+				if (currentUUID) this.cancelledUuids.delete(currentUUID)
+				try {
+					writeJsonAtomic(configFolder + `queue${sep}order.json`, this.queueOrder)
+				} catch (persistError: any) {
+					logger.error(persistError)
+				}
 			}
-			logger.info(this.queueOrder)
-			fs.writeFileSync(configFolder + `queue${sep}order.json`, JSON.stringify(this.queueOrder))
-
-			this.currentJob = null
-		} while (this.queueOrder.length)
+		}
 	}
 
 	cancelDownload(uuid: string) {
 		if (Object.keys(this.queue).includes(uuid)) {
+			// REPAIR (#4): record cancellation even while converting, when
+			// currentJob is still the `true` sentinel without downloadObject.
+			this.cancelledUuids.add(uuid)
 			switch (this.queue[uuid].status) {
 				case 'downloading':
 					if (this.currentJob?.downloadObject) this.currentJob.downloadObject.isCanceled = true
 					this.listener.send('cancellingCurrentItem', uuid)
 					break
-				case 'inQueue':
-					this.queueOrder.splice(this.queueOrder.indexOf(uuid), 1)
-					fs.writeFileSync(configFolder + `queue${sep}order.json`, JSON.stringify(this.queueOrder))
-				// break
-				// eslint-disable-next-line no-fallthrough
+				case 'inQueue': {
+					// REPAIR (#5): indexOf may be -1 (restored items are not
+					// always in queueOrder); splice(-1, 1) deleted the WRONG item.
+					const orderIndex = this.queueOrder.indexOf(uuid)
+					if (orderIndex >= 0) this.queueOrder.splice(orderIndex, 1)
+					writeJsonAtomic(configFolder + `queue${sep}order.json`, this.queueOrder)
+					// Preserve the historical fallthrough behaviour: removing an
+					// in-queue item also notifies listeners (UI updates its list).
+					this.listener.send('removedFromQueue', uuid)
+					break
+				}
 				default:
 					// This gets called even in the 'inQueue' case. Is this the expected behaviour? If no, de-comment the break
 					this.listener.send('removedFromQueue', uuid)
@@ -361,6 +490,8 @@ export class DeemixApp {
 		let currentItem: string | null = null
 		Object.values(this.queue).forEach((downloadObject: any) => {
 			if (downloadObject.status === 'downloading') {
+				// REPAIR (#4): also covers the converting phase (sentinel job).
+				this.cancelledUuids.add(downloadObject.uuid)
 				if (this.currentJob?.downloadObject) this.currentJob.downloadObject.isCanceled = true
 				this.listener.send('cancellingCurrentItem', downloadObject.uuid)
 				currentItem = downloadObject.uuid
@@ -368,7 +499,7 @@ export class DeemixApp {
 			safeUnlink(configFolder + `queue${sep}${downloadObject.uuid}.json`)
 			delete this.queue[downloadObject.uuid]
 		})
-		fs.writeFileSync(configFolder + `queue${sep}order.json`, JSON.stringify(this.queueOrder))
+		writeJsonAtomic(configFolder + `queue${sep}order.json`, this.queueOrder)
 		this.listener.send('removedAllDownloads', currentItem)
 	}
 
@@ -386,54 +517,78 @@ export class DeemixApp {
 		ensureDir(configFolder + 'queue')
 		const allItems: string[] = fs.readdirSync(configFolder + 'queue')
 		allItems.forEach((filename: string) => {
-			if (filename === 'order.json') {
-				try {
-					this.queueOrder = JSON.parse(fs.readFileSync(configFolder + `queue${sep}order.json`).toString())
-				} catch {
-					this.queueOrder = []
-					fs.writeFileSync(configFolder + `queue${sep}order.json`, JSON.stringify(this.queueOrder))
-				}
-			} else {
-				let currentItem: any
-				try {
-					currentItem = JSON.parse(fs.readFileSync(configFolder + `queue${sep}${filename}`).toString())
-				} catch {
-					safeUnlink(configFolder + `queue${sep}${filename}`)
-					return
-				}
-				if (currentItem.status === 'inQueue') {
-					let downloadObject: any
-					switch (currentItem.__type__) {
-						case 'Single':
-							downloadObject = new Single(currentItem)
-							// Remove old incompatible queue items
-							if (downloadObject.single.trackAPI_gw) {
+			// REPAIR (#7): a single poisoned queue file (valid JSON but wrong
+			// shape, missing sub-objects, null payload...) must never prevent
+			// startup — previously it crashed DeemixServer construction on
+			// every launch until the user deleted it by hand.
+			try {
+				if (filename === 'order.json') {
+					try {
+						const parsed = JSON.parse(
+							fs.readFileSync(configFolder + `queue${sep}order.json`).toString()
+						)
+						this.queueOrder = Array.isArray(parsed)
+							? parsed.filter((entry: any) => typeof entry === 'string')
+							: []
+					} catch {
+						this.queueOrder = []
+						writeJsonAtomic(configFolder + `queue${sep}order.json`, this.queueOrder)
+					}
+				} else {
+					let currentItem: any
+					try {
+						currentItem = JSON.parse(
+							fs.readFileSync(configFolder + `queue${sep}${filename}`).toString()
+						)
+					} catch {
+						safeUnlink(configFolder + `queue${sep}${filename}`)
+						return
+					}
+					if (!currentItem || typeof currentItem !== 'object' || Array.isArray(currentItem)) {
+						safeUnlink(configFolder + `queue${sep}${filename}`)
+						return
+					}
+					if (currentItem.status === 'inQueue') {
+						let downloadObject: any
+						switch (currentItem.__type__) {
+							case 'Single':
+								downloadObject = new Single(currentItem)
+								if (downloadObject.single?.trackAPI_gw) {
+									safeUnlink(configFolder + `queue${sep}${filename}`)
+									return
+								}
+								break
+							case 'Collection':
+								downloadObject = new Collection(currentItem)
+								if (downloadObject.collection?.tracks_gw) {
+									safeUnlink(configFolder + `queue${sep}${filename}`)
+									return
+								}
+								break
+							case 'Convertable':
+								downloadObject = new Convertable(currentItem)
+								break
+							default:
 								safeUnlink(configFolder + `queue${sep}${filename}`)
 								return
-							}
-							break
-						case 'Collection':
-							downloadObject = new Collection(currentItem)
-							// Remove old incompatible queue items
-							if (downloadObject.collection.tracks_gw) {
-								safeUnlink(configFolder + `queue${sep}${filename}`)
-								return
-							}
-							break
-						case 'Convertable':
-							downloadObject = new Convertable(currentItem)
-							break
-						default:
-							// Unknown/legacy type: drop the stale queue file instead of crashing
+						}
+						if (!downloadObject?.uuid) {
 							safeUnlink(configFolder + `queue${sep}${filename}`)
 							return
+						}
+						this.queue[downloadObject.uuid] = downloadObject.getEssentialDict()
+						this.queue[downloadObject.uuid].status = 'inQueue'
+					} else if (typeof currentItem.uuid === 'string' && currentItem.uuid) {
+						this.queue[currentItem.uuid] = currentItem
+					} else {
+						safeUnlink(configFolder + `queue${sep}${filename}`)
 					}
-					this.queue[downloadObject.uuid] = downloadObject.getEssentialDict()
-					this.queue[downloadObject.uuid].status = 'inQueue'
-				} else {
-					this.queue[currentItem.uuid] = currentItem
 				}
+			} catch (e: any) {
+				logger.error(`Skipping unreadable queue file ${filename}: ${e?.message ?? e}`)
+				safeUnlink(configFolder + `queue${sep}${filename}`)
 			}
 		})
 	}
+
 }

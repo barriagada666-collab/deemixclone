@@ -20,7 +20,6 @@
 
 		<TheTrackPreview />
 		<TheQualityModal />
-		<!-- <ConfirmModal /> -->
 
 		<TheContextMenu />
 	</div>
@@ -34,7 +33,6 @@ import TheContextMenu from '@components/globals/TheContextMenu.vue'
 import TheTrackPreview from '@components/globals/TheTrackPreview.vue'
 import TheQualityModal from '@components/globals/TheQualityModal.vue'
 import DeezerWarning from '@components/globals/DeezerWarning.vue'
-// import ConfirmModal from '@components/globals/ConfirmModal.vue'
 import TheSidebar from '@components/TheSidebar.vue'
 import TheSearchBar from '@components/TheSearchBar.vue'
 import TheContent from '@components/TheContent.vue'
@@ -51,7 +49,6 @@ export default {
 		TheContextMenu,
 		TheContent,
 		DeezerWarning
-		// ConfirmModal
 	},
 	data() {
 		return {
@@ -64,6 +61,12 @@ export default {
 		socket.addEventListener('open', () => {
 			console.log('Connected to WebSocket')
 			this.isSocketConnected = true
+		})
+		socket.addEventListener('close', () => {
+			// REPAIR: previously the overlay kept claiming "connected"
+			// forever after a server restart.
+			this.isSocketConnected = false
+			this.loadingText = 'Connection to local server lost. Reconnecting…'
 		})
 		socket.addEventListener('error', (event) => {
 			console.log(event)

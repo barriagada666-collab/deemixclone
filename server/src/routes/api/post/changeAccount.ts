@@ -3,7 +3,7 @@ import { RequestHandler } from 'express'
 import { Deezer } from 'deezer-js'
 
 import { ApiHandler } from '../../../types'
-import { sessionDZ } from '../../../app'
+import { sessionDZ, sanitizeUser } from '../../../app'
 import { logger } from '../../../helpers/logger'
 
 const path: ApiHandler['path'] = '/changeAccount'
@@ -17,7 +17,10 @@ const handler: RequestHandler<{}, {}, {}, ChangeAccountQuery> = (req, res) => {
 		return res.status(400).send({ errorMessage: 'No child specified', errorCode: 'CA01' })
 	}
 
-	const { child: accountNum } = req.query
+	const accountNum = Number(req.query.child)
+	if (!Number.isInteger(accountNum) || accountNum < 0) {
+		return res.status(400).send({ errorMessage: 'Invalid child account', errorCode: 'CA01' })
+	}
 
 	if (!sessionDZ[req.session.id]) sessionDZ[req.session.id] = new Deezer()
 	const dz = sessionDZ[req.session.id]
@@ -30,8 +33,9 @@ const handler: RequestHandler<{}, {}, {}, ChangeAccountQuery> = (req, res) => {
 	}
 
 	try {
-		const accountData = dz.change_account(accountNum)
-		return res.status(200).send(accountData)
+		const [user, selected] = dz.change_account(accountNum)
+		// REPAIR (#14): sanitize the user payload (no license_token).
+		return res.status(200).send([sanitizeUser(user), selected])
 	} catch (e: any) {
 		logger.error(e)
 		return res.status(500).send({ errorMessage: 'Could not change account', errorCode: 'CA03' })

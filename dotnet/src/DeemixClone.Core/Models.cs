@@ -58,6 +58,7 @@ public sealed class DownloadItem
 
     public DownloadItem(ParsedLink link)
     {
+        ArgumentNullException.ThrowIfNull(link);
         Link = link;
     }
 }

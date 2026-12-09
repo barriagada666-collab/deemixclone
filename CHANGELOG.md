@@ -1,5 +1,24 @@
 # Changelog
 
+## v2026.12.10 — 2026-12-09 (integral audit fixes)
+
+### Fixed (multi-agent audit)
+- Backend: startQueue survives per-item failures (queue no longer dies or
+  kills the process), cancellation during Spotify conversion honored,
+  atomic queue-file writes, poisoned queue files no longer block startup.
+- Backend: async error wrapper + JSON error middleware (no more hung
+  requests / HTML 500s); retryDownload `data.lenght` typo (Spotify retry
+  was dead); input validation on addToQueue/search/analyzeLink (host
+  allowlist); sanitized user payloads (no license_token), loopback-only
+  stored credentials, login.json 0600, session sweeping, ws guards.
+- WebUI: QualityModal actually opens and can no longer trap the UI;
+  socket reconnects with backoff and queues emits; dead socket listeners
+  removed; download bar/queue-item leak and crash guards; conversion
+  progress direction fixed; track previews stop on navigation and play()
+  rejections are handled; context menu cleaned up (dead options removed,
+  Escape/scroll close, focus management); stores validate payloads;
+  toasts no longer race or disappear; ConfirmModal stub deleted.
+
 ## v2026.12.9 — 2026-12-09 (GUI navigation hotfix)
 
 Hotfix release: v2026.12.8 shipped a broken sidebar/search stack

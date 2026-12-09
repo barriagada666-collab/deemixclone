@@ -31,15 +31,19 @@ public sealed class PeakingEqualizer : IEqualizer
 
     public PeakingEqualizer(int sampleRate = 44100)
     {
-        _sampleRate = sampleRate > 0 ? sampleRate : 44100;
+        // REPAIR (M8): una frecuencia inválida ya no se sustituye en silencio.
+        if (sampleRate <= 0)
+            throw new ArgumentOutOfRangeException(nameof(sampleRate), "La frecuencia de muestreo debe ser positiva.");
+        _sampleRate = sampleRate;
         ResetBands();
     }
 
     public float[] Apply(float[] samples)
     {
-        if (samples is null || samples.Length == 0)
+        ArgumentNullException.ThrowIfNull(samples);
+        if (samples.Length == 0)
         {
-            return samples ?? Array.Empty<float>();
+            return [];
         }
 
         var buffer = (float[])samples.Clone();
@@ -88,13 +92,13 @@ public sealed class PeakingEqualizer : IEqualizer
             return;
         }
 
+        // REPAIR (M8): NaN/Inf ya no se almacenan (Math.Clamp(NaN) devolvía
+        // NaN y envenenaba toda la señal posterior del buffer).
+        if (!float.IsFinite(gainDb))
+            throw new ArgumentOutOfRangeException(nameof(gainDb), "La ganancia debe ser un número finito.");
+
         _gainDbByBand[band] = Math.Clamp(gainDb, MinGainDb, MaxGainDb);
-        _frequencyByBand[band] = band switch
-        {
-            0 => 80,
-            1 => 400,
-            _ => 8000,
-        };
+        // La frecuencia por banda es constante (ResetBands); no reescribirla aquí.
     }
 
     private void ResetBands()
