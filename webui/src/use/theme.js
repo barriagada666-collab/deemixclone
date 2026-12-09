@@ -23,6 +23,9 @@ watch(currentTheme, (newTheme, oldTheme) => {
 	animateAllElements()
 })
 
+let themeTransitionHandler = null
+let themeCleanupTimer = null
+
 function animateAllElements() {
 	// Animating everything to have a smoother theme switch
 	const allElements = document.querySelectorAll('*')
@@ -31,13 +34,31 @@ function animateAllElements() {
 		el.classList.add('changing-theme')
 	})
 
-	document.documentElement.addEventListener('transitionend', function transitionHandler() {
+	const cleanup = () => {
 		allElements.forEach(el => {
 			el.classList.remove('changing-theme')
 		})
+		if (themeTransitionHandler) {
+			document.documentElement.removeEventListener('transitionend', themeTransitionHandler)
+			themeTransitionHandler = null
+		}
+		if (themeCleanupTimer) {
+			clearTimeout(themeCleanupTimer)
+			themeCleanupTimer = null
+		}
+	}
 
-		document.documentElement.removeEventListener('transitionend', transitionHandler)
-	})
+	// REPAIR: replace any previous handler/timer, and ALWAYS clean up via a
+	// timeout fallback — if no transition fires on the root element, the
+	// old code left .changing-theme (transition: all) stuck on everything.
+	if (themeTransitionHandler) {
+		document.documentElement.removeEventListener('transitionend', themeTransitionHandler)
+	}
+	if (themeCleanupTimer) clearTimeout(themeCleanupTimer)
+
+	themeTransitionHandler = cleanup
+	document.documentElement.addEventListener('transitionend', cleanup)
+	themeCleanupTimer = setTimeout(cleanup, 700)
 }
 
 export const useTheme = () => ({

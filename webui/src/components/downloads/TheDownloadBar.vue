@@ -5,15 +5,24 @@
 		class="block h-screen bg-panels-bg text-foreground"
 		:class="{ 'tab-hidden': !isExpanded, 'w-8': !isExpanded }"
 		:data-label="$t('downloads')"
-		aria-label="downloads"
+		:aria-label="$t('downloads')"
 		@transitionend="onTransitionEnd($event)"
 	>
-		<!-- Drag handler -->
+		<!-- Drag handler (mouse + keyboard) -->
 		<div
 			v-show="isExpanded"
 			class="absolute w-4 h-full bg-grayscale-200"
 			style="cursor: ew-resize"
+			tabindex="0"
+			role="separator"
+			aria-orientation="vertical"
+			:aria-label="$t('downloads')"
+			:aria-valuemin="tabMinWidth"
+			:aria-valuemax="tabMaxWidth"
+			:aria-valuenow="cachedTabWidth"
 			@mousedown.prevent="startDrag"
+			@keydown.left.prevent="nudgeTabWidth(-10)"
+			@keydown.right.prevent="nudgeTabWidth(10)"
 		></div>
 
 		<!-- Bar toggler -->
@@ -95,6 +104,8 @@ export default {
 	},
 	data() {
 		return {
+			tabMinWidth,
+			tabMaxWidth,
 			cachedTabWidth: parseInt(localStorage.getItem('downloadTabWidth')) || 300,
 			queue: [],
 			queueList: {},
@@ -382,6 +393,12 @@ export default {
 			// if (this.clientMode) {
 			window.api?.send('openDownloadsFolder')
 			// }
+		},
+		nudgeTabWidth(delta) {
+			const clamped = Math.min(tabMaxWidth, Math.max(tabMinWidth, this.cachedTabWidth + delta))
+			this.cachedTabWidth = clamped
+			this.setTabWidth(clamped)
+			localStorage.setItem('downloadTabWidth', clamped)
 		},
 		handleDrag(event) {
 			let newWidth = window.innerWidth - event.pageX + 2

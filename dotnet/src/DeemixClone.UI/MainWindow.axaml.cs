@@ -1,5 +1,9 @@
 using Avalonia;
+using Avalonia.Automation;
 using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
+using Track = DeemixClone.Core.Track;
+using Avalonia.Input;
 using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.Platform.Storage;
@@ -29,8 +33,15 @@ public class MainWindow : Window
 
     private readonly TextBlock[] _bandLabels = new TextBlock[3];
 
-    private readonly Button[] _navButtons = new Button[5];
-    private readonly Control[] _panels = new Control[5];
+    // REPAIR (P5): los títulos se declaran antes que los arreglos indexados
+    // por ellos, para dimensionarlos desde SectionNames.Length.
+    private static readonly string[] SectionNames = ["Catálogo", "Descargas", "Etiquetas ID3v1", "Ecualizador", "Acerca de"];
+
+    // REPAIR (P2): mnemonics de acceso por teclado (Alt+letra) para la sidebar.
+    private static readonly string[] NavLabels = ["_Catálogo", "_Descargas", "_Etiquetas ID3v1", "Ec_ualizador", "_Acerca de"];
+
+    private readonly Button[] _navButtons = new Button[SectionNames.Length];
+    private readonly Control[] _panels = new Control[SectionNames.Length];
     private readonly TextBlock _sectionTitle = new() { Classes = { "title" } };
     private readonly TextBlock _status = new() { TextWrapping = TextWrapping.Wrap };
 
@@ -38,18 +49,18 @@ public class MainWindow : Window
     private Button? _processAllButton;
     private CancellationTokenSource? _processingCts;
 
-    // REPAIR (B4): la versión se lee del ensamblado (Directory.Build.props),
+    // REPAIR (B4/P6): la versión se lee del ensamblado (Directory.Build.props),
     // no está hardcodeada en tres sitios de la UI.
     private static string AppVersion =>
-        typeof(MainWindow).Assembly.GetName().Version?.ToString(3) ?? "1.2.1";
+        typeof(MainWindow).Assembly.GetName().Version?.ToString(3) ?? "dev";
+
+    private static string DotNetMajor => Environment.Version.Major.ToString();
 
     private Grid? _contentHost;
 
-    private static readonly string[] SectionNames = ["Catálogo", "Descargas", "Etiquetas ID3v1", "Ecualizador", "Acerca de"];
-
     public MainWindow()
     {
-        Title = $"DeemixClone v{AppVersion} — .NET 11";
+        Title = $"DeemixClone v{AppVersion} — .NET {DotNetMajor}";
         Width = 1100;
         Height = 680;
         MinWidth = 760;
@@ -81,11 +92,18 @@ public class MainWindow : Window
 
         Content = root;
 
-        _panels[0] = BuildCatalogPanel();
-        _panels[1] = BuildDownloadsPanel();
-        _panels[2] = BuildTagsPanel();
-        _panels[3] = BuildEqualizerPanel();
-        _panels[4] = BuildAboutPanel();
+        Func<Control>[] builders =
+        [
+            BuildCatalogPanel,
+            BuildDownloadsPanel,
+            BuildTagsPanel,
+            BuildEqualizerPanel,
+            BuildAboutPanel,
+        ];
+        for (var i = 0; i < builders.Length; i++)
+        {
+            _panels[i] = builders[i]();
+        }
 
         var host = _contentHost!;
         for (var i = 0; i < _panels.Length; i++)
@@ -93,6 +111,25 @@ public class MainWindow : Window
             Grid.SetRow(_panels[i], 1);
             host.Children.Add(_panels[i]);
         }
+
+        // REPAIR (P3): anunciar los cambios de sección a lectores de pantalla.
+        AutomationProperties.SetLiveSetting(_sectionTitle, AutomationLiveSetting.Polite);
+
+        // REPAIR (P2): Ctrl+1..5 salta directo a cada sección.
+        KeyDown += (_, e) =>
+        {
+            if (!e.KeyModifiers.HasFlag(KeyModifiers.Control)) return;
+            var index = e.Key switch
+            {
+                Key.D1 => 0,
+                Key.D2 => 1,
+                Key.D3 => 2,
+                Key.D4 => 3,
+                Key.D5 => 4,
+                _ => -1,
+            };
+            if (index >= 0) ShowPanel(index);
+        };
 
         ShowPanel(0);
         RefreshCatalog();
@@ -121,13 +158,15 @@ public class MainWindow : Window
                 },
             },
         });
-        header.Children.Add(new TextBlock { Text = ".NET 11 · Avalonia UI", Classes = { "subtitle" } });
+        header.Children.Add(new TextBlock { Text = $".NET {DotNetMajor} · Avalonia UI", Classes = { "subtitle" } });
 
         var nav = new StackPanel { Spacing = 6 };
         for (var i = 0; i < SectionNames.Length; i++)
         {
             var index = i;
-            var button = new Button { Content = SectionNames[index], HorizontalAlignment = HorizontalAlignment.Stretch };
+            // REPAIR (P2/P3): ToggleButton con mnemonic y estado marcado
+            // semántico (IsChecked), no solo color.
+            var button = new ToggleButton { Content = NavLabels[index], HorizontalAlignment = HorizontalAlignment.Stretch };
             button.Classes.Add("nav");
             button.Click += (_, _) => ShowPanel(index);
             _navButtons[index] = button;
@@ -136,7 +175,7 @@ public class MainWindow : Window
 
         var footer = new TextBlock
         {
-            Text = $"v{AppVersion} · Zero-dependencies",
+            Text = $"v{AppVersion} · Sin runtime que instalar",
             Classes = { "subtitle" },
             Margin = new Thickness(4, 16, 4, 0),
             VerticalAlignment = VerticalAlignment.Bottom,
@@ -178,6 +217,10 @@ public class MainWindow : Window
 
     private void ShowPanel(int index)
     {
+        // REPAIR (P4): índice inválido no debe dejar la UI en blanco.
+        if ((uint)index >= (uint)SectionNames.Length) return;
+
+        var focusWasOnNav = false;
         for (var i = 0; i < _panels.Length; i++)
         {
             if (_panels[i] is not null)
@@ -195,10 +238,60 @@ public class MainWindow : Window
                 {
                     _navButtons[i].Classes.Remove("selected");
                 }
+
+                // REPAIR (P3): estado marcado semántico, no solo color.
+                if (_navButtons[i] is ToggleButton toggle)
+                {
+                    toggle.IsChecked = i == index;
+                }
             }
         }
 
         _sectionTitle.Text = SectionNames[index];
+
+        // REPAIR (P2): si la activación fue por teclado (foco en la
+        // sidebar), mover el foco al primer control enfocable del panel.
+        try
+        {
+            var focused = FocusManager?.GetFocusedElement();
+            focusWasOnNav = _navButtons.Any(b => b is not null && ReferenceEquals(b, focused));
+        }
+        catch
+        {
+            focusWasOnNav = false;
+        }
+
+        if (focusWasOnNav)
+        {
+            FocusFirstInPanel(_panels[index]);
+        }
+    }
+
+    private static void FocusFirstInPanel(Control? root)
+    {
+        if (root is null) return;
+
+        if (root is (Button or TextBox or ListBox or Slider) && root.IsVisible)
+        {
+            root.Focus();
+            return;
+        }
+
+        if (root is Panel panel)
+        {
+            foreach (var child in panel.Children)
+            {
+                FocusFirstInPanel(child);
+            }
+        }
+        else if (root is ContentControl content && content.Content is Control childControl)
+        {
+            FocusFirstInPanel(childControl);
+        }
+        else if (root is ScrollViewer scrollViewer && scrollViewer.Content is Control scrolled)
+        {
+            FocusFirstInPanel(scrolled);
+        }
     }
 
     private static Button AccentButton(string text)
@@ -290,7 +383,7 @@ public class MainWindow : Window
 
         var panel = new Grid
         {
-            RowDefinitions = new RowDefinitions("Auto,Auto,Auto,Auto,Auto,Auto,*"),
+            RowDefinitions = new RowDefinitions("Auto,Auto,Auto,Auto,Auto,Auto,Auto"),
             RowSpacing = 12,
         };
         panel.Children.Add(Label("Enlace o ruta de archivo local"));
@@ -305,9 +398,13 @@ public class MainWindow : Window
         Grid.SetRow(note, 5);
         panel.Children.Add(note);
         var listCard = Card(_queueList);
+        // REPAIR (P7): lista con altura mínima útil también en ventanas bajas;
+        // el panel completo vive en un ScrollViewer.
+        listCard.MinHeight = 140;
+        _queueList.MaxHeight = 260;
         Grid.SetRow(listCard, 6);
         panel.Children.Add(listCard);
-        return panel;
+        return new ScrollViewer { Content = panel };
     }
 
     private Control BuildTagsPanel()
@@ -394,7 +491,7 @@ public class MainWindow : Window
         panel.Children.Add(new TextBlock
         {
             TextWrapping = TextWrapping.Wrap,
-            Text = $"DeemixClone v{AppVersion} — .NET 11 / Avalonia UI (Windows + macOS)\n\n"
+            Text = $"DeemixClone v{AppVersion} — .NET {DotNetMajor} / Avalonia UI (Windows + macOS)\n\n"
                  + "Interfaz gráfica única multiplataforma con tema oscuro en paleta azul/morado y layout adaptable (sidebar + paneles con scroll). Distribuciones zero-dependency: binarios self-contained single-file con el runtime de .NET 11 embebido.\n\n"
                  + "Incluye: catálogo local con búsqueda, cola de descargas multihilo, editor de etiquetas ID3v1 y ecualizador peaking de 3 bandas.\n\n"
                  + "Brechas documentadas: descarga remota desde servicios de música, conversión FLAC/320 kbps, etiquetas Vorbis, reproducción MP3/FLAC, letras sincronizadas, gestión de cuentas, integración Gemini y vistas de álbumes/artistas/playlists.",

@@ -1,9 +1,9 @@
-; DeemixClone v1.2.2 — Inno Setup 7.1.1 x64
+; DeemixClone v1.2.3 — Inno Setup 7.1.1 x64
 ; Compilado con el instalador oficial verificado: SHA256 8a5a6711c3766a6e5fb74f280ba0e3551e719ce94538d901fdbd1f8f9920b3f0
 ; Las rutas son relativas al directorio del script (dotnet/installer/), por eso usan ..\..\artifacts.
 
 #define AppName "DeemixClone"
-#define AppVersion "1.2.2"
+#define AppVersion "1.2.3"
 #define AppPublisher "Barriagada666"
 #define AppExe "DeemixClone.exe"
 #define AppId "{{6C0D2B9E-7C1A-4E3B-9B0C-4F4A7B7E9D11}}"
@@ -20,7 +20,7 @@ DefaultDirName={autopf}\{#AppName}
 DefaultGroupName={#AppName}
 UninstallDisplayIcon={app}\{#AppExe}
 OutputDir=..\..\artifacts\installer
-OutputBaseFilename=DeemixClone_v1.2.2_NET11_SETUP_ZERO_DEPENDENCIES
+OutputBaseFilename=DeemixClone_v1.2.3_NET11_SETUP_ZERO_DEPENDENCIES
 Compression=lzma2
 SolidCompression=yes
 WizardStyle=modern
@@ -34,7 +34,7 @@ CloseApplications=force
 AppMutex=DeemixClone
 UsePreviousAppDir=yes
 MinVersion=10.0
-VersionInfoVersion=1.1.2.2
+VersionInfoVersion=1.1.2.3
 VersionInfoProductName={#AppName}
 Uninstallable=yes
 CreateUninstallRegKey=yes

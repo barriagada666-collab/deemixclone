@@ -51,6 +51,21 @@
       <Setter Property="Background" Value="{StaticResource AccentBrush}" />
       <Setter Property="Foreground" Value="White" />
     </Style>
+    <!-- REPAIR (sidebar P1): Fluent paints hover/pressed on the template
+         ContentPresenter, above the Button's own Background. Without these
+         presenter-level setters the hover erased the selected accent. -->
+    <Style Selector="Button.nav.selected:pointerover /template/ ContentPresenter">
+      <Setter Property="Background" Value="{StaticResource AccentBrush}" />
+      <Setter Property="Foreground" Value="White" />
+    </Style>
+    <Style Selector="Button.nav.selected:pressed /template/ ContentPresenter">
+      <Setter Property="Background" Value="{StaticResource AccentPurpleDark}" />
+      <Setter Property="Foreground" Value="White" />
+    </Style>
+    <Style Selector="Button.accent:pointerover /template/ ContentPresenter">
+      <Setter Property="Background" Value="{StaticResource AccentBlueBrush}" />
+      <Setter Property="Foreground" Value="White" />
+    </Style>
     <Style Selector="TextBox.input">
       <Setter Property="Background" Value="{StaticResource InputBrush}" />
       <Setter Property="BorderBrush" Value="{StaticResource CardBorderBrush}" />

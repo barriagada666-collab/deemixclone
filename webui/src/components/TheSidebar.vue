@@ -11,11 +11,11 @@
 		<router-link
 			v-for="link in links"
 			:key="link.name"
-			:aria-label="link.ariaLabel"
+			:aria-label="$t(link.label)"
+			:title="isSlim ? $t(link.label) : undefined"
 			:class="{ 'bg-background-main': activeTablink === link.name }"
 			:to="{ name: link.routerName }"
 			class="relative flex items-center h-16 no-underline group main_tablinks hover:bg-background-main text-foreground"
-			@click.native="activeTablink = link.name"
 		>
 			<i
 				:class="{ 'text-primary': activeTablink === link.name }"
@@ -131,7 +131,11 @@ export default defineComponent({
 
 #update-notification {
 	top: 12px;
-	left: 30px;
+	right: 14px;
+}
+
+.slim-sidebar #update-notification {
+	right: 6px;
 }
 
 .theme_toggler {

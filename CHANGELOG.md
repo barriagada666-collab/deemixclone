@@ -1,5 +1,16 @@
 # Changelog
 
+## v2026.12.11 — 2026-12-09 (sidebar-focused fixes)
+
+### Fixed
+- Electron sidebar: localized ARIA labels, slim-mode tooltips, update
+  dot positioning (expanded and slim), active state driven solely by
+  the router (no desync on aborted navigations).
+- Theme switching: `changing-theme` cleanup guaranteed via timeout
+  fallback (the class previously could stick on every element forever).
+- Download bar: keyboard-resizable separator (arrows, ARIA value,
+  persisted width) and localized landmarks.
+
 ## v2026.12.10 — 2026-12-09 (integral audit fixes)
 
 ### Fixed (multi-agent audit)

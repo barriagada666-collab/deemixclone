@@ -1,10 +1,12 @@
-# DeemixClone v1.2.2 — Notas de lanzamiento
+# DeemixClone v1.2.3 — Notas de lanzamiento
 
 **Fecha:** 2026-12-09
 **Target:** `net11.0` (Core + UI Avalonia multiplataforma) · **C# 15** · SDK 11.0.101
 **Instalador:** Inno Setup 7.1.1 x64 (SHA256 verificado `8a5a6711c3766a6e5fb74f280ba0e3551e719ce94538d901fdbd1f8f9920b3f0`)
 
 ## Qué incluye
+
+- **Sidebar reparada (v1.2.3):** hover/pressed ya no pisa el estado activo, navegación por teclado con mnemonics y Ctrl+1…5, foco al panel, estado seleccionado semántico, Descargas usable en ventanas bajas.
 
 - **Correcciones de la auditoría integral v1.2.2:** cola atómica y cancelable, parser estricto, tags seguros, log sincronizado, instancia única. Detalle en el CHANGELOG.
 
@@ -23,11 +25,11 @@
 
 | Archivo | Descripción |
 |---|---|
-| `DeemixClone_v1.2.2_NET11_DEBUG.zip` | Build Debug con PDB portable |
-| `DeemixClone_v1.2.2_NET11_PORTABLE_ZERO_DEPENDENCIES.zip` | Portable Windows x64 |
-| `DeemixClone_v1.2.2_NET11_PORTABLE_ARM64_ZERO_DEPENDENCIES.zip` | Portable Windows ARM64 |
-| `DeemixClone_v1.2.2_NET11_SETUP_ZERO_DEPENDENCIES.exe` | Instalador Inno Setup 7.1.1 x64 |
-| `DeemixClone_v1.2.2_NET11_MACOS_UNIVERSAL_ZERO_DEPENDENCIES.zip` | macOS universal (x86_64 + arm64), single-file |
+| `DeemixClone_v1.2.3_NET11_DEBUG.zip` | Build Debug con PDB portable |
+| `DeemixClone_v1.2.3_NET11_PORTABLE_ZERO_DEPENDENCIES.zip` | Portable Windows x64 |
+| `DeemixClone_v1.2.3_NET11_PORTABLE_ARM64_ZERO_DEPENDENCIES.zip` | Portable Windows ARM64 |
+| `DeemixClone_v1.2.3_NET11_SETUP_ZERO_DEPENDENCIES.exe` | Instalador Inno Setup 7.1.1 x64 |
+| `DeemixClone_v1.2.3_NET11_MACOS_UNIVERSAL_ZERO_DEPENDENCIES.zip` | macOS universal (x86_64 + arm64), single-file |
 | `checksums_sha256.txt` | SHA256 de los artefactos Windows |
 | `checksums_macos_sha256.txt` | SHA256 del artefacto macOS |
 
