@@ -105,9 +105,46 @@ public sealed class MainForm : Form
             }
         };
 
+        var processAllButton = new Button { Text = "Procesar todas (multihilo)", Dock = DockStyle.Top };
+        processAllButton.Click += async (_, _) =>
+        {
+            try
+            {
+                var results = await Task.Run(() => _queue.ProcessAsync(
+                    link => Task.Run(() => LocalFileDownloader.Download(link, DataPaths.DownloadsDirectory)),
+                    maxDegreeOfParallelism: 4));
+
+                RefreshQueue();
+                try
+                {
+                    DataPaths.AppendLog($"Procesadas {results.Count} descargas (paralelo, max 4 hilos)");
+                }
+                catch (Exception logEx)
+                {
+                    MessageBox.Show($"No se pudo escribir el log: {logEx.Message}", "DeemixClone", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                }
+
+                var failures = results.Where(r => r.Status == DownloadStatus.Failed).ToList();
+                if (failures.Count > 0)
+                {
+                    var details = string.Join(Environment.NewLine, failures.Select(f => $"{f.Link.Source}/{f.Link.Type}: {f.Error}"));
+                    MessageBox.Show($"Fallaron {failures.Count} descarga(s):\n{details}", "Descarga no completada", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                }
+            }
+            catch (InvalidOperationException ex)
+            {
+                MessageBox.Show(ex.Message, "Cola vacía", MessageBoxButtons.OK, MessageBoxIcon.Information);
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show(ex.Message, "Error de descarga", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
+        };
+
         var label = new Label { Text = "Cola de descargas (v1.0.0: archivos locales; descarga remota documentada como brecha)", Dock = DockStyle.Top, Height = 32 };
         page.Controls.Add(_queueList);
         page.Controls.Add(processButton);
+        page.Controls.Add(processAllButton);
         page.Controls.Add(addButton);
         page.Controls.Add(_linkInput);
         page.Controls.Add(label);

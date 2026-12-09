@@ -1,4 +1,5 @@
 using Avalonia;
+using DeemixClone.Mac;
 
 public static class Program
 {

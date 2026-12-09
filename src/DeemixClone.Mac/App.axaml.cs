@@ -15,7 +15,7 @@ public class App : Application
         {
             Title = "DeemixClone"
         };
-        if (ApplicationLifetime is IClassicDesktopStyleLifetime desktopLifetime)
+        if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktopLifetime)
         {
             desktopLifetime.MainWindow = mainWindow;
             mainWindow.Show();
