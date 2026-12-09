@@ -1,5 +1,39 @@
 # Changelog
 
+## v2026.12.9 — 2026-12-09 (GUI navigation hotfix)
+
+Hotfix release: v2026.12.8 shipped a broken sidebar/search stack
+(Vue 2.7 `setup()` has no `ctx.root`, so the sidebar rendered no links
+and Search/About/Artist/Favorites crashed during setup — caught by
+driving the packaged UI over CDP; automated suites never rendered
+those components).
+
+### Fixed
+- Sidebar/sections using `ctx.root` → `getCurrentInstance().proxy`;
+  theme toggles are now keyboard-accessible buttons.
+- Search: strict URL host validation, error/sequence handling in the
+  search hooks (no more infinite spinners or stale results leaking
+  across terms), searchbar keyboard handling modernized.
+- Link Analyzer: loading/server-error states (unsupported vs failure
+  are now distinguished), listener cleanup, partial-payload guards,
+  and paste-to-analyze actually calls the API (dead socket event removed).
+- Settings: login/logout/change-account survive transport failures,
+  store-driven account switching, Clipboard API copy, dead code removed.
+- About: live store watch instead of mount-time snapshot.
+- Home/Charts/Favorites: fetch guards; download-all includes Spotify
+  playlists; favorites refresh cannot spin forever.
+- Tracklist: router→page payload race fixed via a payload cache +
+  mount-time fetch; listeners cleaned up; Spotify selection download
+  and reactive `selected` flags fixed.
+- Backend routes: getChartTracks/getHome/getCharts/getUserFavorites
+  answer JSON errors instead of hanging; search parameter validation;
+  saveSettings reads the JSON body (was reading the query string);
+  websocket frames validated.
+
+Verified end-to-end by driving the Electron UI (sidebar navigation,
+live search, link analyzer, charts, favorites, album tracklist,
+about and settings all rendered correctly).
+
 ## v2026.12.8 — 2026-12-08 (GUI modernization release)
 
 First modernized release of the complete deemix-gui application.

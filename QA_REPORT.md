@@ -8,7 +8,8 @@ a clean state (fresh builds, tests and app launch).
 
 ## Environment captured
 - Host: macOS (arm64), Node v22.19.0, yarn 1.22.19, git 2.54, Electron 39.8.10
-- Source: `barriagada666/deemix-gui@686cdca` + submodule `deemix-webui@cd132c5`
+- Source: `barriagada666/deemix-gui@0c9dcf7` (tag v2026.12.9) + submodule `deemix-webui@22bd5b8`.
+Note: v2026.12.8 shipped with a broken sidebar (Vue 2.7 `ctx.root` removal, undetected by unit suites because no component was rendered). v2026.12.9 fixes it and adds CDP-driven UI verification (below).
   (see commit/tag on the fork). Baseline upstream: Dec 2022.
 
 ## Verdict summary
@@ -82,6 +83,16 @@ Re-ran from the packaged artifacts: `lipo` (universal), `file` (PE32 x64
 NSIS), `tsc --noEmit`, both Jest suites, both ESLint configs (0 errors),
 server+webui builds, packaged-app launch + HTTP smoke + traversal probe.
 All passed as recorded above.
+
+## v2026.12.9 UI re-verification (CDP-driven Electron)
+Drove the real Electron UI over the Chrome DevTools Protocol:
+sidebar renders 7 links and theme buttons; search "eminem" lands on
+/search?term=eminem with live results; artist link in the analyzer shows
+the not-supported state; album tracklist opens from search results;
+Charts (103 covers) and Favorites (logged-out empty states) render;
+About shows live version data; Settings loads with its login form.
+Backend spot-checks: getChartTracks/search/mainSearch without params
+→ 400 JSON, saveSettings invalid→400 / valid→200, analyzeLink artist→AL02.
 
 ## Dictamen
 **APROBADO CON LIMITACIONES** — every requirement verifiable in this
