@@ -15,7 +15,7 @@ env:
   DOTNET_VERSION: '11.0.x'
   DOTNET_NOLOGO: '1'
   DOTNET_CLI_TELEMETRY_OPTOUT: '1'
-  VERSION: '1.1.0'
+  VERSION: '1.2.0'
   INNO_VERSION: '7.1.1'
   INNO_SHA256: '8a5a6711c3766a6e5fb74f280ba0e3551e719ce94538d901fdbd1f8f9920b3f0'
 
@@ -112,16 +112,16 @@ jobs:
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force -Path artifacts | Out-Null
-          Compress-Archive -Path artifacts\debug\* -DestinationPath artifacts\DeemixClone_v1.1.0_NET11_DEBUG.zip -Force
-          Compress-Archive -Path artifacts\publish\win-x64\* -DestinationPath artifacts\DeemixClone_v1.1.0_NET11_PORTABLE_ZERO_DEPENDENCIES.zip -Force
-          Compress-Archive -Path artifacts\publish\win-arm64\* -DestinationPath artifacts\DeemixClone_v1.1.0_NET11_PORTABLE_ARM64_ZERO_DEPENDENCIES.zip -Force
+          Compress-Archive -Path artifacts\debug\* -DestinationPath artifacts\DeemixClone_v1.2.0_NET11_DEBUG.zip -Force
+          Compress-Archive -Path artifacts\publish\win-x64\* -DestinationPath artifacts\DeemixClone_v1.2.0_NET11_PORTABLE_ZERO_DEPENDENCIES.zip -Force
+          Compress-Archive -Path artifacts\publish\win-arm64\* -DestinationPath artifacts\DeemixClone_v1.2.0_NET11_PORTABLE_ARM64_ZERO_DEPENDENCIES.zip -Force
 
       - name: Compilar instalador Inno Setup 7
         shell: pwsh
         run: |
           & $env:ISCC installer\DeemixClone.iss
           if ($LASTEXITCODE -ne 0) { throw "ISCC falló con código $LASTEXITCODE" }
-          Copy-Item artifacts\installer\DeemixClone_v1.1.0_NET11_SETUP_ZERO_DEPENDENCIES.exe artifacts\DeemixClone_v1.1.0_NET11_SETUP_ZERO_DEPENDENCIES.exe -Force
+          Copy-Item artifacts\installer\DeemixClone_v1.2.0_NET11_SETUP_ZERO_DEPENDENCIES.exe artifacts\DeemixClone_v1.2.0_NET11_SETUP_ZERO_DEPENDENCIES.exe -Force
 
       - name: Generar checksums SHA256
         shell: pwsh
@@ -137,10 +137,10 @@ jobs:
         shell: pwsh
         run: |
           $expected = @(
-            'DeemixClone_v1.1.0_NET11_DEBUG.zip',
-            'DeemixClone_v1.1.0_NET11_PORTABLE_ZERO_DEPENDENCIES.zip',
-            'DeemixClone_v1.1.0_NET11_PORTABLE_ARM64_ZERO_DEPENDENCIES.zip',
-            'DeemixClone_v1.1.0_NET11_SETUP_ZERO_DEPENDENCIES.exe',
+            'DeemixClone_v1.2.0_NET11_DEBUG.zip',
+            'DeemixClone_v1.2.0_NET11_PORTABLE_ZERO_DEPENDENCIES.zip',
+            'DeemixClone_v1.2.0_NET11_PORTABLE_ARM64_ZERO_DEPENDENCIES.zip',
+            'DeemixClone_v1.2.0_NET11_SETUP_ZERO_DEPENDENCIES.exe',
             'checksums_sha256.txt'
           )
           foreach ($name in $expected) {
@@ -148,7 +148,7 @@ jobs:
             if (-not (Test-Path $path)) { throw "Falta artefacto: $name" }
             if ((Get-Item $path).Length -le 0) { throw "Artefacto vacío: $name" }
           }
-          foreach ($exe in @('artifacts\DeemixClone_v1.1.0_NET11_SETUP_ZERO_DEPENDENCIES.exe','artifacts\publish\win-x64\DeemixClone.exe','artifacts\publish\win-arm64\DeemixClone.exe')) {
+          foreach ($exe in @('artifacts\DeemixClone_v1.2.0_NET11_SETUP_ZERO_DEPENDENCIES.exe','artifacts\publish\win-x64\DeemixClone.exe','artifacts\publish\win-arm64\DeemixClone.exe')) {
             $bytes = [System.IO.File]::ReadAllBytes($exe)[0..1]
             if ($bytes[0] -ne 0x4D -or $bytes[1] -ne 0x5A) { throw "No es un ejecutable PE válido: $exe" }
           }
@@ -166,10 +166,41 @@ jobs:
             artifacts/*.exe
             artifacts/checksums_sha256.txt
 
+  package-macos:
+    name: Empaquetar macOS universal (x86_64 + arm64)
+    runs-on: macos-latest
+    needs: verify
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: ${{ env.DOTNET_VERSION }}
+
+      - name: Publicar macOS arm64 y x64 (single-file, self-contained)
+        run: |
+          dotnet publish src/DeemixClone.UI/DeemixClone.UI.csproj -c Release -r osx-arm64 --self-contained true -p:PublishSingleFile=true -o artifacts/macos/arm64
+          dotnet publish src/DeemixClone.UI/DeemixClone.UI.csproj -c Release -r osx-x64 --self-contained true -p:PublishSingleFile=true -o artifacts/macos/x64
+
+      - name: Crear binario universal con lipo y empaquetar
+        run: |
+          mkdir -p artifacts/macos/universal
+          lipo -create -output artifacts/macos/universal/DeemixClone artifacts/macos/arm64/DeemixClone artifacts/macos/x64/DeemixClone
+          lipo -info artifacts/macos/universal/DeemixClone
+          (cd artifacts/macos/universal && zip -q ../DeemixClone_v1.2.0_NET11_MACOS_UNIVERSAL_ZERO_DEPENDENCIES.zip DeemixClone)
+          (cd artifacts/macos && shasum -a 256 DeemixClone_v1.2.0_NET11_MACOS_UNIVERSAL_ZERO_DEPENDENCIES.zip > checksums_macos_sha256.txt)
+          cat artifacts/macos/checksums_macos_sha256.txt
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: deemixclone-net11-macos-artifacts
+          path: |
+            artifacts/macos/*.zip
+            artifacts/macos/checksums_macos_sha256.txt
+
   release:
     name: Publicar GitHub Release oficial
     runs-on: ubuntu-latest
-    needs: package
+    needs: [package, package-macos]
     permissions:
       contents: write
     if: startsWith(github.ref, 'refs/tags/v')
@@ -179,20 +210,28 @@ jobs:
         with:
           name: deemixclone-net11-artifacts
           path: artifacts
+      - uses: actions/download-artifact@v4
+        with:
+          name: deemixclone-net11-macos-artifacts
+          path: artifacts-macos
       - name: Verificar checksums antes de publicar
         run: |
           cd artifacts
           sha256sum -c checksums_sha256.txt
+          cd ../artifacts-macos
+          sha256sum -c checksums_macos_sha256.txt
       - name: Crear release con artefactos
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ github.ref_name }}
-          name: DeemixClone v1.1.0 — .NET 11 / Inno Setup 7.1.1
+          name: DeemixClone v1.2.0 — .NET 11 / Avalonia UI / Inno Setup 7.1.1
           body_path: RELEASE_NOTES.md
           files: |
-            artifacts/DeemixClone_v1.1.0_NET11_DEBUG.zip
-            artifacts/DeemixClone_v1.1.0_NET11_PORTABLE_ZERO_DEPENDENCIES.zip
-            artifacts/DeemixClone_v1.1.0_NET11_PORTABLE_ARM64_ZERO_DEPENDENCIES.zip
-            artifacts/DeemixClone_v1.1.0_NET11_SETUP_ZERO_DEPENDENCIES.exe
+            artifacts/DeemixClone_v1.2.0_NET11_DEBUG.zip
+            artifacts/DeemixClone_v1.2.0_NET11_PORTABLE_ZERO_DEPENDENCIES.zip
+            artifacts/DeemixClone_v1.2.0_NET11_PORTABLE_ARM64_ZERO_DEPENDENCIES.zip
+            artifacts/DeemixClone_v1.2.0_NET11_SETUP_ZERO_DEPENDENCIES.exe
             artifacts/checksums_sha256.txt
+            artifacts-macos/DeemixClone_v1.2.0_NET11_MACOS_UNIVERSAL_ZERO_DEPENDENCIES.zip
+            artifacts-macos/checksums_macos_sha256.txt
           fail_on_unmatched_files: true

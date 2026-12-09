@@ -2,6 +2,18 @@
 
 Formato: [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). Versiones: [Semantic Versioning](https://semver.org/lang/es/).
 
+## [1.2.0] - 2026-12-09
+
+### Added
+
+- UI Avalonia única multiplataforma en `DeemixClone.UI` (`net11.0`): sidebar de navegación, tema oscuro Fluent con paleta azul/morado (degradados `#0B1026`→`#25145E`→`#0E2A5C`, acentos `#6C5CE7`/`#00B4DB`), tarjetas redondeadas y botones de acento.
+- Job `package-macos` en CI (`macos-latest`): publica `osx-arm64` y `osx-x64` single-file, crea el universal con `lipo` y lo adjunta a la GitHub Release con sus checksums.
+
+### Changed
+
+- La UI WinForms (`net11.0-windows`) y el proyecto separado `DeemixClone.Mac` se reemplazan por la aplicación Avalonia única; en Windows se publica como `WinExe` (sin consola) vía propiedad condicional por RID.
+- Versión de la solución a `1.2.0`.
+
 ## [1.1.0] - 2026-12-09
 
 ### Added

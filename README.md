@@ -1,6 +1,6 @@
 # DeemixClone
 
-Aplicación de escritorio para descarga y gestión de música, reescrita en **.NET 11** a partir del proyecto original `deemixclone` (React 19 + TypeScript + Vite 8). Esta rama (`migration/net11`) constituye la versión **v1.1.0** y conserva la versión React estable en la rama `backup/react-stable`.
+Aplicación de escritorio para descarga y gestión de música, reescrita en **.NET 11** a partir del proyecto original `deemixclone` (React 19 + TypeScript + Vite 8). Esta rama (`migration/net11`) constituye la versión **v1.2.0** y conserva la versión React estable en la rama `backup/react-stable`.
 
 ## Descripción
 
@@ -19,7 +19,7 @@ DeemixClone.slnx
 │   ├─ LocalFileDownloader     Copia de archivos locales (descarga remota no implementada)
 │   ├─ MetadataTagger          Etiquetas ID3v1 (MP3)
 │   └─ DataPaths               Rutas persistentes y logging
-├─ src/DeemixClone.UI          WinForms net11.0-windows (WinExe, single-file)
+├─ src/DeemixClone.UI          Avalonia UI net11.0 (single-file, Windows/macOS)
 ├─ tests/DeemixClone.Core.Tests xUnit sobre net11.0
 ├─ installer/DeemixClone.iss   Inno Setup 7.1.1
 └─ .github/workflows/net11.yml CI, empaquetado y Release
@@ -32,7 +32,7 @@ La separación Core/UI permite ejecutar las pruebas en macOS/Linux; la UI se com
 | Componente | Versión |
 |---|---|
 | .NET SDK | 11.0.101 (global.json fija 11.0.100, `rollForward: latestFeature`) |
-| Target frameworks | `net11.0` (Core, tests), `net11.0-windows` (UI) |
+| Target frameworks | `net11.0` (Core, UI Avalonia y tests) |
 | Lenguaje | C# 15 (`LangVersion 15.0`) |
 | UI | Windows Forms (`UseWindowsForms=true`) |
 | Inno Setup | 7.1.1 x64, edición estable (28-oct-2026), SHA256 `8a5a6711…b3f0` |
@@ -48,25 +48,25 @@ La separación Core/UI permite ejecutar las pruebas en macOS/Linux; la UI se com
 
 | Artefacto | Arquitectura |
 |---|---|
-| `DeemixClone_v1.1.0_NET11_PORTABLE_ZERO_DEPENDENCIES.zip` | Windows x64 |
-| `DeemixClone_v1.1.0_NET11_PORTABLE_ARM64_ZERO_DEPENDENCIES.zip` | Windows ARM64 |
-| `DeemixClone_v1.1.0_NET11_SETUP_ZERO_DEPENDENCIES.exe` | Windows x64 |
-| `DeemixClone_v1.1.0_NET11_MACOS_UNIVERSAL_ZERO_DEPENDENCIES.zip` | macOS universal (x86_64 + arm64, Apple Silicon/Intel) |
+| `DeemixClone_v1.2.0_NET11_PORTABLE_ZERO_DEPENDENCIES.zip` | Windows x64 |
+| `DeemixClone_v1.2.0_NET11_PORTABLE_ARM64_ZERO_DEPENDENCIES.zip` | Windows ARM64 |
+| `DeemixClone_v1.2.0_NET11_SETUP_ZERO_DEPENDENCIES.exe` | Windows x64 |
+| `DeemixClone_v1.2.0_NET11_MACOS_UNIVERSAL_ZERO_DEPENDENCIES.zip` | macOS universal (x86_64 + arm64, Apple Silicon/Intel) |
 
 No se asume compatibilidad cruzada: cada paquete se publica con su `RuntimeIdentifier` y se valida por separado en CI (existencia, tamaño y firma PE). La ejecución funcional en Windows debe realizarse en el equipo de destino.
 
 ## Ausencia de runtimes adicionales
 
-Todas las distribuciones Release usan `--self-contained true` y `PublishSingleFile=true`, con `IncludeNativeLibrariesForSelfExtract=true`. El ejecutable incorpora el runtime de .NET 11 y las bibliotecas nativas; no descarga nada durante la instalación. No se habilitó trimming agresivo ni Native AOT (WinForms usa reflexión y recursos).
+Todas las distribuciones Release usan `--self-contained true` y `PublishSingleFile=true`, con `IncludeNativeLibrariesForSelfExtract=true`. El ejecutable incorpora el runtime de .NET 11 y las bibliotecas nativas; no descarga nada durante la instalación. No se habilitó trimming agresivo ni Native AOT (Avalonia usa reflexión y recursos).
 
 ## Instalación
 
 ### Instalador
 
-1. Descargar `DeemixClone_v1.1.0_NET11_SETUP_ZERO_DEPENDENCIES.exe`.
+1. Descargar `DeemixClone_v1.2.0_NET11_SETUP_ZERO_DEPENDENCIES.exe`.
 2. Verificar el SHA256 contra `checksums_sha256.txt`.
 3. Ejecutar el instalador (requiere administrador).
-4. Instalación silenciosa: `DeemixClone_v1.1.0_NET11_SETUP_ZERO_DEPENDENCIES.exe /VERYSILENT /SUPPRESSMSGBOXES /NORESTART`.
+4. Instalación silenciosa: `DeemixClone_v1.2.0_NET11_SETUP_ZERO_DEPENDENCIES.exe /VERYSILENT /SUPPRESSMSGBOXES /NORESTART`.
 
 ### Portable
 
@@ -111,10 +111,10 @@ Instalador (en Windows, con Inno Setup 7.1.1):
 
 Artefactos generados por CI:
 
-- `DeemixClone_v1.1.0_NET11_DEBUG.zip`
-- `DeemixClone_v1.1.0_NET11_PORTABLE_ZERO_DEPENDENCIES.zip`
-- `DeemixClone_v1.1.0_NET11_PORTABLE_ARM64_ZERO_DEPENDENCIES.zip`
-- `DeemixClone_v1.1.0_NET11_SETUP_ZERO_DEPENDENCIES.exe`
+- `DeemixClone_v1.2.0_NET11_DEBUG.zip`
+- `DeemixClone_v1.2.0_NET11_PORTABLE_ZERO_DEPENDENCIES.zip`
+- `DeemixClone_v1.2.0_NET11_PORTABLE_ARM64_ZERO_DEPENDENCIES.zip`
+- `DeemixClone_v1.2.0_NET11_SETUP_ZERO_DEPENDENCIES.exe`
 - `checksums_sha256.txt`
 
 ## Pruebas
@@ -173,5 +173,7 @@ Funciones del proyecto React original **no incluidas** en v1.0.0: descarga remot
 
 ## Historial de versiones
 
+- **1.2.0** — UI Avalonia única multiplataforma (tema oscuro azul/morado) para Windows y macOS, universal macOS en CI, descargas multihilo y ecualizador.
+- **1.1.0** — Ecualizador peaking, descargas multihilo y app macOS Avalonia universal.
 - **1.0.0** — Rewrite a .NET 11 / WinForms, Core multiplataforma, 34 pruebas, self-contained x64 y ARM64, instalador Inno Setup 7.1.1, CI y Release verificada.
 - **0.x** — Versión React/TypeScript original (conservada en `backup/react-stable`).

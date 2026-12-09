@@ -1,12 +1,14 @@
-# DeemixClone v1.1.0 — Notas de lanzamiento
+# DeemixClone v1.2.0 — Notas de lanzamiento
 
 **Fecha:** 2026-12-09
-**Target:** `net11.0` / `net11.0-windows` · **C# 15** · SDK 11.0.101
+**Target:** `net11.0` (Core + UI Avalonia multiplataforma) · **C# 15** · SDK 11.0.101
 **Instalador:** Inno Setup 7.1.1 x64 (SHA256 verificado `8a5a6711c3766a6e5fb74f280ba0e3551e719ce94538d901fdbd1f8f9920b3f0`)
 
 ## Qué incluye
 
-- Todo lo de v1.0.0 (Core .NET 11, UI WinForms para Windows, instalador Inno Setup 7.1.1).
+- **UI Avalonia única para todo el proyecto** (reemplaza a la UI WinForms y a la app separada de macOS): misma aplicación para Windows y macOS, con tema oscuro Fluent en **paleta azul/morado** (degradados, sidebar de navegación, tarjetas y botones de acento).
+- Todo lo de v1.1.0: ecualizador peaking de 3 bandas, descargas multihilo, GUI con pestañas Catálogo/Descargas/Etiquetas ID3v1/Ecualizador/Acerca de y distribución macOS universal zero-dependencies.
+- **CI con job macOS**: el workflow publica `osx-arm64` + `osx-x64`, fusiona el binario universal con `lipo` y lo adjunta automáticamente a la Release junto a los artefactos Windows.
 - **Ecualizador peaking** de 3 bandas (biquad, ganancia en dB) en el Core.
 - **Descargas multihilo**: `DownloadQueue.ProcessAsync` con paralelismo limitado y thread-safe; botón «Procesar todas (multihilo)» en la UI.
 - **GUI para macOS (nueva)**: aplicación Avalonia con pestañas Catálogo, Descargas, Etiquetas ID3v1, Ecualizador y Acerca de.
@@ -18,11 +20,11 @@
 
 | Archivo | Descripción |
 |---|---|
-| `DeemixClone_v1.1.0_NET11_DEBUG.zip` | Build Debug con PDB portable |
-| `DeemixClone_v1.1.0_NET11_PORTABLE_ZERO_DEPENDENCIES.zip` | Portable Windows x64 |
-| `DeemixClone_v1.1.0_NET11_PORTABLE_ARM64_ZERO_DEPENDENCIES.zip` | Portable Windows ARM64 |
-| `DeemixClone_v1.1.0_NET11_SETUP_ZERO_DEPENDENCIES.exe` | Instalador Inno Setup 7.1.1 x64 |
-| `DeemixClone_v1.1.0_NET11_MACOS_UNIVERSAL_ZERO_DEPENDENCIES.zip` | macOS universal (x86_64 + arm64), single-file |
+| `DeemixClone_v1.2.0_NET11_DEBUG.zip` | Build Debug con PDB portable |
+| `DeemixClone_v1.2.0_NET11_PORTABLE_ZERO_DEPENDENCIES.zip` | Portable Windows x64 |
+| `DeemixClone_v1.2.0_NET11_PORTABLE_ARM64_ZERO_DEPENDENCIES.zip` | Portable Windows ARM64 |
+| `DeemixClone_v1.2.0_NET11_SETUP_ZERO_DEPENDENCIES.exe` | Instalador Inno Setup 7.1.1 x64 |
+| `DeemixClone_v1.2.0_NET11_MACOS_UNIVERSAL_ZERO_DEPENDENCIES.zip` | macOS universal (x86_64 + arm64), single-file |
 | `checksums_sha256.txt` | SHA256 de los artefactos Windows |
 | `checksums_macos_sha256.txt` | SHA256 del artefacto macOS |
 

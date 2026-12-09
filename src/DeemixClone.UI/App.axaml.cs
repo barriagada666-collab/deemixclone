@@ -1,9 +1,8 @@
 using Avalonia;
-using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Controls;
-using Avalonia.Markup.Xaml;
+using Avalonia.Controls.ApplicationLifetimes;
 
-namespace DeemixClone.Mac;
+namespace DeemixClone.UI;
 
 public class App : Application
 {
@@ -11,14 +10,9 @@ public class App : Application
     {
         base.OnFrameworkInitializationCompleted();
 
-        var mainWindow = new MainWindow
-        {
-            Title = "DeemixClone"
-        };
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktopLifetime)
         {
-            desktopLifetime.MainWindow = mainWindow;
-            mainWindow.Show();
+            desktopLifetime.MainWindow = new MainWindow();
         }
     }
 }
