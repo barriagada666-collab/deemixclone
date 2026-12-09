@@ -38,10 +38,12 @@ cp "dist/deemix-gui-portable.exe" "$OUT/deemix-gui_${TAG}_WINDOWS_PORTABLE.exe"
 cp "dist/deemix-gui_setup.exe" "$OUT/deemix-gui_${TAG}_WINDOWS_SETUP_ZERO_DEPENDENCIES.exe"
 
 echo "== Source ZIP (tracked gui files + webui submodule files) =="
+export RELEASE_TAG="$TAG"
 python3 - <<'PY'
 import subprocess, zipfile, pathlib
 tag = pathlib.Path.cwd()  # repo root when the heredoc runs (script cd'ed there)
-out = next(pathlib.Path("release").glob("v*"))
+import os
+out = pathlib.Path("release") / os.environ.get("RELEASE_TAG", "")
 name = f"deemix-gui_{out.name}_SOURCE.zip"
 files = subprocess.check_output(["git", "ls-files"], text=True).splitlines()
 sub = subprocess.check_output(["git", "-C", "webui", "ls-files"], text=True).splitlines()
