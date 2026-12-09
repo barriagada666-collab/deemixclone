@@ -27,17 +27,6 @@ export class QueueError extends Error {
 	}
 }
 
-export class AlreadyInQueue extends QueueError {
-	item: any
-	silent: boolean
-	constructor(dwObj: any, silent: boolean) {
-		super(`${dwObj.artist} - ${dwObj.title} is already in queue.`)
-		this.name = 'AlreadyInQueue'
-		this.item = dwObj
-		this.silent = silent
-	}
-}
-
 export class NotLoggedIn extends QueueError {
 	constructor() {
 		super(`You must be logged in to start a download.`)

@@ -1,5 +1,18 @@
 # Changelog
 
+## v2026.12.14 — 2026-12-09 (orphan cleanup)
+
+### Changed
+- Removed orphan code and unused dependencies after a file-by-file
+  reference scan (webui import graph: 0 unreferenced source files):
+  `svg-country-flags` and `@babel/preset-env` (never used),
+  `sendToServer`, four unused template-variable lists, `swing` un-exported,
+  server `ROOT_DIR` un-exported, unused `Optional` type and
+  `AlreadyInQueue` error class removed.
+- Hardened the remaining per-user API routes (albums/artists/playlists/
+  tracks) with JSON error responses, and validated websocket
+  removeFromQueue payloads.
+
 ## v2026.12.13 — 2026-12-09 (version alignment)
 
 ### Changed

@@ -38,15 +38,6 @@ export async function fetchData(key, data = {}, method = 'GET') {
 	}
 }
 
-export function sendToServer(key, data) {
-	const url = new URL(`${window.location.origin}${location.base}api/${key}`)
-	appendParams(url, data)
-
-	fetch(url.href).catch(error => {
-		console.error('There has been a problem with your fetch operation:', error)
-	})
-}
-
 export async function postToServer(endpoint, data) {
 	const url = new URL(`${window.location.origin}${location.base}api/${endpoint}`)
 
