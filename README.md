@@ -1,6 +1,6 @@
 # DeemixClone
 
-Aplicación de escritorio para descarga y gestión de música, reescrita en **.NET 11** a partir del proyecto original `deemixclone` (React 19 + TypeScript + Vite 8). Esta rama (`migration/net11`) constituye la versión **v1.2.0** y conserva la versión React estable en la rama `backup/react-stable`.
+Aplicación de escritorio para descarga y gestión de música, reescrita en **.NET 11** a partir del proyecto original `deemixclone` (React 19 + TypeScript + Vite 8). Esta rama (`migration/net11`) constituye la versión **v1.2.1** y conserva la versión React estable en la rama `backup/react-stable`.
 
 ## Descripción
 
@@ -48,10 +48,10 @@ La separación Core/UI permite ejecutar las pruebas en macOS/Linux; la UI se com
 
 | Artefacto | Arquitectura |
 |---|---|
-| `DeemixClone_v1.2.0_NET11_PORTABLE_ZERO_DEPENDENCIES.zip` | Windows x64 |
-| `DeemixClone_v1.2.0_NET11_PORTABLE_ARM64_ZERO_DEPENDENCIES.zip` | Windows ARM64 |
-| `DeemixClone_v1.2.0_NET11_SETUP_ZERO_DEPENDENCIES.exe` | Windows x64 |
-| `DeemixClone_v1.2.0_NET11_MACOS_UNIVERSAL_ZERO_DEPENDENCIES.zip` | macOS universal (x86_64 + arm64, Apple Silicon/Intel) |
+| `DeemixClone_v1.2.1_NET11_PORTABLE_ZERO_DEPENDENCIES.zip` | Windows x64 |
+| `DeemixClone_v1.2.1_NET11_PORTABLE_ARM64_ZERO_DEPENDENCIES.zip` | Windows ARM64 |
+| `DeemixClone_v1.2.1_NET11_SETUP_ZERO_DEPENDENCIES.exe` | Windows x64 |
+| `DeemixClone_v1.2.1_NET11_MACOS_UNIVERSAL_ZERO_DEPENDENCIES.zip` | macOS universal (x86_64 + arm64, Apple Silicon/Intel) |
 
 No se asume compatibilidad cruzada: cada paquete se publica con su `RuntimeIdentifier` y se valida por separado en CI (existencia, tamaño y firma PE). La ejecución funcional en Windows debe realizarse en el equipo de destino.
 
@@ -63,10 +63,10 @@ Todas las distribuciones Release usan `--self-contained true` y `PublishSingleFi
 
 ### Instalador
 
-1. Descargar `DeemixClone_v1.2.0_NET11_SETUP_ZERO_DEPENDENCIES.exe`.
+1. Descargar `DeemixClone_v1.2.1_NET11_SETUP_ZERO_DEPENDENCIES.exe`.
 2. Verificar el SHA256 contra `checksums_sha256.txt`.
 3. Ejecutar el instalador (requiere administrador).
-4. Instalación silenciosa: `DeemixClone_v1.2.0_NET11_SETUP_ZERO_DEPENDENCIES.exe /VERYSILENT /SUPPRESSMSGBOXES /NORESTART`.
+4. Instalación silenciosa: `DeemixClone_v1.2.1_NET11_SETUP_ZERO_DEPENDENCIES.exe /VERYSILENT /SUPPRESSMSGBOXES /NORESTART`.
 
 ### Portable
 
@@ -111,10 +111,10 @@ Instalador (en Windows, con Inno Setup 7.1.1):
 
 Artefactos generados por CI:
 
-- `DeemixClone_v1.2.0_NET11_DEBUG.zip`
-- `DeemixClone_v1.2.0_NET11_PORTABLE_ZERO_DEPENDENCIES.zip`
-- `DeemixClone_v1.2.0_NET11_PORTABLE_ARM64_ZERO_DEPENDENCIES.zip`
-- `DeemixClone_v1.2.0_NET11_SETUP_ZERO_DEPENDENCIES.exe`
+- `DeemixClone_v1.2.1_NET11_DEBUG.zip`
+- `DeemixClone_v1.2.1_NET11_PORTABLE_ZERO_DEPENDENCIES.zip`
+- `DeemixClone_v1.2.1_NET11_PORTABLE_ARM64_ZERO_DEPENDENCIES.zip`
+- `DeemixClone_v1.2.1_NET11_SETUP_ZERO_DEPENDENCIES.exe`
 - `checksums_sha256.txt`
 
 ## Pruebas
@@ -173,7 +173,7 @@ Funciones del proyecto React original **no incluidas** en v1.0.0: descarga remot
 
 ## Historial de versiones
 
-- **1.2.0** — UI Avalonia única multiplataforma (tema oscuro azul/morado) para Windows y macOS, universal macOS en CI, descargas multihilo y ecualizador.
+- **1.2.1** — UI Avalonia única multiplataforma (tema oscuro azul/morado) para Windows y macOS, universal macOS en CI, descargas multihilo y ecualizador.
 - **1.1.0** — Ecualizador peaking, descargas multihilo y app macOS Avalonia universal.
 - **1.0.0** — Rewrite a .NET 11 / WinForms, Core multiplataforma, 34 pruebas, self-contained x64 y ARM64, instalador Inno Setup 7.1.1, CI y Release verificada.
 - **0.x** — Versión React/TypeScript original (conservada en `backup/react-stable`).

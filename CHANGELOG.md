@@ -2,6 +2,14 @@
 
 Formato: [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). Versiones: [Semantic Versioning](https://semver.org/lang/es/).
 
+## [1.2.1] - 2026-12-09
+
+### Changed
+
+- Revisión de layout y textos de la UI Avalonia: paneles Catálogo y Descargas con `Grid` (listas en fila `*`) para que crezcan/encojan con la ventana sin desbordar; paneles Etiquetas, Ecualizador y Acerca de envueltos en `ScrollViewer` para ventanas bajas.
+- Escala de espaciados unificada (márgenes 20, separación entre controles 12, tarjetas con padding 16) y ventana mínima reducida a 760×500.
+- Etiquetas de campo sobre cada entrada (enlace, archivo MP3, título, artista, álbum), botones con texto uniforme sin glifos, y corrección de textos («pestaña» → «sección»). La cola muestra el nombre del archivo descargado para no desbordar en anchos reducidos.
+
 ## [1.2.0] - 2026-12-09
 
 ### Added

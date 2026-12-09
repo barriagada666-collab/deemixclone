@@ -10,6 +10,7 @@ namespace DeemixClone.UI;
 /// <summary>
 /// Ventana principal de DeemixClone (UI Avalonia multiplataforma, tema oscuro azul/morado).
 /// Construida por código; la misma GUI se publica para Windows y macOS.
+/// Layout adaptable: sidebar fija razonable, paneles con Grid (listas en fila *) o ScrollViewer.
 /// </summary>
 public class MainWindow : Window
 {
@@ -33,15 +34,17 @@ public class MainWindow : Window
     private readonly TextBlock _sectionTitle = new() { Classes = { "title" } };
     private readonly TextBlock _status = new() { TextWrapping = TextWrapping.Wrap };
 
+    private Grid? _contentHost;
+
     private static readonly string[] SectionNames = ["Catálogo", "Descargas", "Etiquetas ID3v1", "Ecualizador", "Acerca de"];
 
     public MainWindow()
     {
-        Title = "DeemixClone v1.2.0 — .NET 11";
+        Title = "DeemixClone v1.2.1 — .NET 11";
         Width = 1100;
         Height = 680;
-        MinWidth = 820;
-        MinHeight = 520;
+        MinWidth = 760;
+        MinHeight = 500;
 
         var background = new LinearGradientBrush
         {
@@ -59,8 +62,8 @@ public class MainWindow : Window
         var root = new Border { Background = background };
         var layout = new Grid
         {
-            ColumnDefinitions = new ColumnDefinitions("240,*"),
-            Margin = new Thickness(16),
+            ColumnDefinitions = new ColumnDefinitions("224,*"),
+            Margin = new Thickness(20),
         };
         root.Child = layout;
 
@@ -89,7 +92,7 @@ public class MainWindow : Window
 
     private Control BuildSidebar()
     {
-        var header = new StackPanel { Spacing = 2, Margin = new Thickness(4, 4, 4, 20) };
+        var header = new StackPanel { Spacing = 2, Margin = new Thickness(4, 4, 4, 24) };
         header.Children.Add(new TextBlock
         {
             Text = "DeemixClone",
@@ -112,7 +115,7 @@ public class MainWindow : Window
         for (var i = 0; i < SectionNames.Length; i++)
         {
             var index = i;
-            var button = new Button { Content = SectionNames[index] };
+            var button = new Button { Content = SectionNames[index], HorizontalAlignment = HorizontalAlignment.Stretch };
             button.Classes.Add("nav");
             button.Click += (_, _) => ShowPanel(index);
             _navButtons[index] = button;
@@ -121,13 +124,13 @@ public class MainWindow : Window
 
         var footer = new TextBlock
         {
-            Text = "v1.2.0 · Zero-dependencies",
+            Text = "v1.2.1 · Zero-dependencies",
             Classes = { "subtitle" },
             Margin = new Thickness(4, 16, 4, 0),
             VerticalAlignment = VerticalAlignment.Bottom,
         };
 
-        var sidebar = new DockPanel { Margin = new Thickness(0, 0, 16, 0) };
+        var sidebar = new DockPanel { Margin = new Thickness(0, 0, 20, 0) };
         DockPanel.SetDock(footer, Dock.Bottom);
         sidebar.Children.Add(footer);
         sidebar.Children.Add(header);
@@ -139,7 +142,7 @@ public class MainWindow : Window
     {
         var grid = new Grid { RowDefinitions = new RowDefinitions("Auto,*,Auto") };
 
-        _sectionTitle.Margin = new Thickness(0, 4, 0, 12);
+        _sectionTitle.Margin = new Thickness(0, 2, 0, 16);
         Grid.SetRow(_sectionTitle, 0);
         grid.Children.Add(_sectionTitle);
 
@@ -149,20 +152,17 @@ public class MainWindow : Window
             BorderBrush = new SolidColorBrush(Color.Parse("#2EFFFFFF")),
             BorderThickness = new Thickness(1),
             CornerRadius = new CornerRadius(10),
-            Padding = new Thickness(12, 8),
-            Margin = new Thickness(0, 12, 0, 0),
+            Padding = new Thickness(12, 10),
+            Margin = new Thickness(0, 16, 0, 0),
             Child = _status,
         };
         Grid.SetRow(statusCard, 2);
         grid.Children.Add(statusCard);
 
-        // Reemplazado por el constructor: las tarjetas se insertan en la fila 1 del mismo Grid.
         var outer = new Border { Child = grid };
         _contentHost = grid;
         return outer;
     }
-
-    private Grid? _contentHost;
 
     private void ShowPanel(int index)
     {
@@ -196,6 +196,8 @@ public class MainWindow : Window
         return button;
     }
 
+    private static TextBlock Label(string text) => new() { Text = text, Classes = { "subtitle" } };
+
     private static Border Card(Control child) => new()
     {
         Background = new SolidColorBrush(Color.Parse("#14FFFFFF")),
@@ -211,10 +213,17 @@ public class MainWindow : Window
         _searchInput.Classes.Add("input");
         _searchInput.KeyUp += (_, _) => RefreshCatalog();
 
-        var panel = new StackPanel { Spacing = 10 };
-        panel.Children.Add(new TextBlock { Text = "Búsqueda en el catálogo local", Classes = { "subtitle" } });
+        var panel = new Grid
+        {
+            RowDefinitions = new RowDefinitions("Auto,Auto,*"),
+            RowSpacing = 12,
+        };
+        panel.Children.Add(Label("Búsqueda en el catálogo local"));
+        Grid.SetRow(_searchInput, 1);
         panel.Children.Add(_searchInput);
-        panel.Children.Add(Card(_catalogList));
+        var listCard = Card(_catalogList);
+        Grid.SetRow(listCard, 2);
+        panel.Children.Add(listCard);
         return panel;
     }
 
@@ -222,7 +231,7 @@ public class MainWindow : Window
     {
         _linkInput.Classes.Add("input");
 
-        var addButton = AccentButton("＋ Agregar enlace");
+        var addButton = AccentButton("Agregar enlace");
         addButton.Click += (_, _) =>
         {
             var parsed = LinkParser.Parse(_linkInput.Text);
@@ -236,10 +245,10 @@ public class MainWindow : Window
             }
         };
 
-        var processButton = AccentButton("▶ Procesar siguiente");
+        var processButton = AccentButton("Procesar siguiente");
         processButton.Click += async (_, _) => await ProcessOneAsync();
 
-        var processAllButton = AccentButton("⚡ Procesar todas (multihilo)");
+        var processAllButton = AccentButton("Procesar todas (multihilo)");
         processAllButton.Click += async (_, _) => await ProcessAllAsync();
 
         var note = new TextBlock
@@ -249,13 +258,25 @@ public class MainWindow : Window
             Classes = { "subtitle" },
         };
 
-        var panel = new StackPanel { Spacing = 10 };
+        var panel = new Grid
+        {
+            RowDefinitions = new RowDefinitions("Auto,Auto,Auto,Auto,Auto,Auto,*"),
+            RowSpacing = 12,
+        };
+        panel.Children.Add(Label("Enlace o ruta de archivo local"));
+        Grid.SetRow(_linkInput, 1);
         panel.Children.Add(_linkInput);
+        Grid.SetRow(addButton, 2);
         panel.Children.Add(addButton);
+        Grid.SetRow(processButton, 3);
         panel.Children.Add(processButton);
+        Grid.SetRow(processAllButton, 4);
         panel.Children.Add(processAllButton);
+        Grid.SetRow(note, 5);
         panel.Children.Add(note);
-        panel.Children.Add(Card(_queueList));
+        var listCard = Card(_queueList);
+        Grid.SetRow(listCard, 6);
+        panel.Children.Add(listCard);
         return panel;
     }
 
@@ -286,21 +307,25 @@ public class MainWindow : Window
 
         var note = new TextBlock { Text = "Solo MP3/ID3v1. FLAC/Vorbis no implementado en esta versión.", Classes = { "subtitle" }, TextWrapping = TextWrapping.Wrap };
 
-        var panel = new StackPanel { Spacing = 10 };
+        var panel = new StackPanel { Spacing = 12 };
+        panel.Children.Add(Label("Archivo MP3"));
         panel.Children.Add(_tagPath);
         panel.Children.Add(browse);
+        panel.Children.Add(Label("Título"));
         panel.Children.Add(_tagTitle);
+        panel.Children.Add(Label("Artista"));
         panel.Children.Add(_tagArtist);
+        panel.Children.Add(Label("Álbum"));
         panel.Children.Add(_tagAlbum);
         panel.Children.Add(write);
         panel.Children.Add(note);
-        return Card(panel);
+        return new ScrollViewer { Content = Card(panel) };
     }
 
     private Control BuildEqualizerPanel()
     {
         var names = new[] { "Graves · 80 Hz", "Medios · 400 Hz", "Agudos · 8000 Hz" };
-        var panel = new StackPanel { Spacing = 14 };
+        var panel = new StackPanel { Spacing = 16 };
 
         for (var band = 0; band < 3; band++)
         {
@@ -328,7 +353,7 @@ public class MainWindow : Window
             TextWrapping = TextWrapping.Wrap,
             Classes = { "subtitle" },
         });
-        return Card(panel);
+        return new ScrollViewer { Content = Card(panel) };
     }
 
     private Control BuildAboutPanel()
@@ -337,12 +362,12 @@ public class MainWindow : Window
         panel.Children.Add(new TextBlock
         {
             TextWrapping = TextWrapping.Wrap,
-            Text = "DeemixClone v1.2.0 — .NET 11 / Avalonia UI (Windows + macOS)\n\n"
-                 + "Interfaz gráfica única multiplataforma con tema oscuro en paleta azul/morado. Distribuciones zero-dependency: binarios self-contained single-file con el runtime de .NET 11 embebido.\n\n"
+            Text = "DeemixClone v1.2.1 — .NET 11 / Avalonia UI (Windows + macOS)\n\n"
+                 + "Interfaz gráfica única multiplataforma con tema oscuro en paleta azul/morado y layout adaptable (sidebar + paneles con scroll). Distribuciones zero-dependency: binarios self-contained single-file con el runtime de .NET 11 embebido.\n\n"
                  + "Incluye: catálogo local con búsqueda, cola de descargas multihilo, editor de etiquetas ID3v1 y ecualizador peaking de 3 bandas.\n\n"
                  + "Brechas documentadas: descarga remota desde servicios de música, conversión FLAC/320 kbps, etiquetas Vorbis, reproducción MP3/FLAC, letras sincronizadas, gestión de cuentas, integración Gemini y vistas de álbumes/artistas/playlists.",
         });
-        return Card(panel);
+        return new ScrollViewer { Content = Card(panel) };
     }
 
     private async Task ProcessOneAsync()
@@ -375,7 +400,7 @@ public class MainWindow : Window
             var failures = results.Count(r => r.Status == DownloadStatus.Failed);
             Log(failures == 0
                 ? $"Procesadas {results.Count} descarga(s) sin errores."
-                : $"Procesadas {results.Count} descarga(s); {failures} con error. Revisa el detalle en la pestaña Descargas.");
+                : $"Procesadas {results.Count} descarga(s); {failures} con error. Revisa el detalle en la sección «Descargas».");
         }
         catch (InvalidOperationException ex)
         {
@@ -418,7 +443,13 @@ public class MainWindow : Window
     private void RefreshQueue()
     {
         _queueList.ItemsSource = _queue.Items
-            .Select(i => $"{i.Status,-11} {i.Link.Source}/{i.Link.Type} {i.LocalPath ?? i.Error ?? i.Link.OriginalUrl}")
+            .Select(i =>
+            {
+                var detail = i.LocalPath is not null
+                    ? Path.GetFileName(i.LocalPath)
+                    : i.Error ?? i.Link.OriginalUrl;
+                return $"{i.Status,-11} {i.Link.Source}/{i.Link.Type}  {detail}";
+            })
             .ToArray();
     }
 
