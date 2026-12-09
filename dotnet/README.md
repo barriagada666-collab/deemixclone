@@ -172,8 +172,8 @@ Funciones del proyecto React original **no incluidas** en v1.0.0: descarga remot
 
 ## Historial de versiones
 
-- **1.2.4** — Sidebar Avalonia (refinada): hover del tema Fluent ya no pisa el acento del botón activo, ToggleButtons con mnemonics y Ctrl+1…5, foco al panel al navegar con teclado, estado seleccionado semántico, Descargas con scroll en ventanas bajas.
-- **1.2.3** — Sidebar Avalonia: hover que ya no pisa el estado activo (estilos al presenter), ToggleButtons con mnemonics Alt+letra y Ctrl+1…5, foco al panel al navegar con teclado, estado seleccionado semántico, panel Descargas con scroll en ventanas bajas.
+- **1.2.4** — Sidebar Avalonia refinada: estilos hover/pressed a nivel presenter (el tema Fluent ya no pisa el acento del botón activo), ToggleButtons con mnemonics Alt+letra y Ctrl+1…5, foco al panel al navegar con teclado, estado seleccionado semántico, Descargas con scroll en ventanas bajas.
+- **1.2.3** — Primera publicación de la sidebar reparada (mismo contenido que 1.2.4; 1.2.4 corrige el etiquetado de versión).
 - **1.2.2** — Auditoría integral: cola de descargas atómica y cancelable (sin reprocesos ni copias parciales), parser de enlaces estricto por host, tags ID3v1 sin corrupción no-ASCII y solo .mp3, log sincronizado con rotación, instancia única, docs alineadas con el código; 74 pruebas.
 - **1.2.1** — UI Avalonia única multiplataforma (tema oscuro azul/morado) para Windows y macOS, universal macOS en CI, descargas multihilo y ecualizador.
 - **1.1.0** — Ecualizador peaking, descargas multihilo y app macOS Avalonia universal.
