@@ -1,5 +1,16 @@
 # Changelog
 
+## v2026.12.13 — 2026-12-09 (version alignment)
+
+### Changed
+- WebUI package version aligned: 1.9.3 → 1.10.0 (the About page showed the
+  stale upstream webui version next to the current GUI version).
+- Repository version references audited across GitHub (deemixclone
+  monorepo) and GitLab (deemix-gui + deemix-webui): tags, CI versions,
+  installer metadata and docs now agree (GUI v2026.12.13 / .NET v1.2.4).
+  The root `package.json` stays at `0.0.0` by design — packaging stamps
+  the real version via `scripts/set-version.js`.
+
 ## v2026.12.12 — 2026-12-09 (visual/responsive fixes)
 
 ### Fixed
