@@ -83,6 +83,8 @@ export default {
 
 .content-container {
 	width: 100%;
+	/* REPAIR (responsive): allow the flex column to shrink below content size */
+	min-width: 0;
 	display: flex;
 	flex-direction: column;
 }

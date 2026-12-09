@@ -1164,6 +1164,18 @@ export default {
 .settings-container {
 	display: flex;
 }
+
+@media (max-width: 860px) {
+	.settings-container {
+		flex-wrap: wrap;
+	}
+	.settings-container__third,
+	.settings-container__half {
+		flex: 1 1 240px;
+		min-width: 240px;
+		width: auto;
+	}
+}
 .settings-container__half {
 	width: 50%;
 }

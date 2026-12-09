@@ -269,7 +269,7 @@ export default {
 	border: 0;
 	padding: 0;
 	color: inherit;
-	font: inherit;
+	/* no font:inherit — would override the Material Icons font (see DownloadBar) */
 	line-height: 1;
 }
 .queue-icon-btn:focus-visible {

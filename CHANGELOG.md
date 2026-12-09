@@ -1,5 +1,15 @@
 # Changelog
 
+## v2026.12.12 — 2026-12-09 (visual/responsive fixes)
+
+### Fixed
+- Icon buttons in the download bar rendered raw ligature text
+  (`font: inherit` overriding the Material Icons font).
+- Responsive: sidebar auto-slims below 980px, download bar becomes a
+  fixed drawer below 640px, content scrolls instead of clipping wide
+  tables, search tabs wrap, settings groups wrap on narrow windows;
+  Electron window minimum size 760x500.
+
 ## v2026.12.11 — 2026-12-09 (sidebar-focused fixes)
 
 ### Fixed

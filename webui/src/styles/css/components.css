@@ -36,6 +36,8 @@
 	/* Section tabs */
 	.section-tabs {
 		@apply flex mt-4 mb-6 list-none cursor-pointer;
+		/* REPAIR (responsive): tabs wrap instead of overflowing narrow windows. */
+		flex-wrap: wrap;
 	}
 
 	.section-tabs__tab {

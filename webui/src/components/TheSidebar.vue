@@ -138,6 +138,30 @@ export default defineComponent({
 	right: 6px;
 }
 
+/* REPAIR (responsive): below 980px the sidebar collapses to icon-only
+   regardless of the slim setting, so the content keeps usable width.
+   The inline min-width binding is overridden with !important. */
+@media (max-width: 980px) {
+	#sidebar {
+		min-width: 3.25rem !important;
+		width: 3.25rem;
+	}
+	#sidebar .main-tablinks-text {
+		display: none;
+	}
+	#sidebar #theme_selector {
+		flex-direction: column;
+		height: auto;
+	}
+	#sidebar #theme_togglers {
+		flex-direction: column;
+		gap: 0.5rem;
+	}
+	#sidebar #update-notification {
+		right: 6px;
+	}
+}
+
 .theme_toggler {
 	transition: border 200ms ease-in-out;
 }

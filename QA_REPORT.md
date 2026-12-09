@@ -8,7 +8,7 @@ a clean state (fresh builds, tests and app launch).
 
 ## Environment captured
 - Host: macOS (arm64), Node v22.19.0, yarn 1.22.19, git 2.54, Electron 39.8.10
-- Source: `barriagada666/deemix-gui` tag v2026.12.11 (+ webui audit-fix commits).
+- Source: `barriagada666/deemix-gui` tag v2026.12.12 (+ webui audit-fix commits).
 Note: v2026.12.8 shipped with a broken sidebar (Vue 2.7 `ctx.root` removal, undetected by unit suites because no component was rendered). v2026.12.9 fixes it and adds CDP-driven UI verification (below).
   (see commit/tag on the fork). Baseline upstream: Dec 2022.
 

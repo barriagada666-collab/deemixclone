@@ -2,6 +2,16 @@
 
 Formato: [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). Versiones: [Semantic Versioning](https://semver.org/lang/es/).
 
+## [1.2.4] - 2026-12-09
+
+### Fixed
+
+- Sidebar Avalonia: los estilos hover/pressed del tema Fluent ya no borran el acento del botón activo (estilos a nivel ContentPresenter, también en botones de acción).
+- Navegación por teclado: mnemonics Alt+letra, Ctrl+1…5 y foco al primer control del panel al activar con teclado.
+- Estado seleccionado semántico (`ToggleButton.IsChecked`) y anuncio del título de sección a lectores de pantalla.
+- `ShowPanel` valida el índice; arreglos dimensionados desde `SectionNames.Length`; versión/TFM derivados del ensamblado y del entorno; footer preciso («Sin runtime que instalar»).
+- Panel Descargas dentro de `ScrollViewer` con lista acotada para ventanas bajas.
+
 ## [1.2.3] - 2026-12-09
 
 ### Fixed

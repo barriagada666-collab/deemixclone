@@ -464,7 +464,8 @@ export default {
 	border: 0;
 	padding: 0;
 	color: inherit;
-	font: inherit;
+	/* NOTE: no `font: inherit` here — it would override the Material Icons
+	   font-family and render ligature names (folder_open…) as plain text. */
 	line-height: 1;
 }
 .queue-bar-btn:focus-visible {
@@ -480,6 +481,18 @@ export default {
 	font-style: normal;
 	font-weight: 400;
 	content: 'chevron_right';
+}
+
+/* REPAIR (responsive): on very narrow windows the expanded bar becomes a
+   fixed drawer overlay instead of squeezing the content column away. */
+@media (max-width: 640px) {
+	#download_tab_container {
+		position: fixed;
+		right: 0;
+		top: 0;
+		z-index: 900;
+		box-shadow: -6px 0 18px rgba(0, 0, 0, 0.35);
+	}
 }
 
 #download_tab_container.tab-hidden

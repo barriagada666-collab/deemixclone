@@ -85,9 +85,11 @@ main {
 	background-color: var(--main-background);
 	padding-right: 5px;
 	width: 100%;
+	min-width: 0;
 	height: calc(100vh - 93px);
 	overflow-y: scroll;
-	overflow-x: hidden;
+	/* REPAIR (responsive): wide tables scroll horizontally instead of clipping. */
+	overflow-x: auto;
 }
 
 main::-webkit-scrollbar {
