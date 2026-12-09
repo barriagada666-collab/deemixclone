@@ -95,9 +95,7 @@ const handler: ApiHandler['handler'] = async (req, res) => {
 			const tracks: any[] = []
 			const safeTracks = Array.isArray(releaseTracksAPI) ? releaseTracksAPI.filter(Boolean) : []
 			const showdiscs =
-				list_type === 'album' &&
-				safeTracks.length > 0 &&
-				safeTracks[safeTracks.length - 1].disk_number !== 1
+				list_type === 'album' && safeTracks.length > 0 && safeTracks[safeTracks.length - 1].disk_number !== 1
 			let current_disk = 0
 
 			safeTracks.forEach((track: any) => {

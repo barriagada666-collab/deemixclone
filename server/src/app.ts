@@ -204,7 +204,10 @@ export class DeemixApp {
 
 	async getLatestVersion(force = false): Promise<string | null> {
 		// REPAIR: a transient 'NotFound' is no longer cached forever.
-		if ((this.latestVersion === null || this.latestVersion === 'NotFound' || force) && !this.settings.disableUpdateCheck) {
+		if (
+			(this.latestVersion === null || this.latestVersion === 'NotFound' || force) &&
+			!this.settings.disableUpdateCheck
+		) {
 			try {
 				this.latestVersion = (await fetchText('https://deemix.app/gui/latest')).trim()
 			} catch (e) {
@@ -362,9 +365,7 @@ export class DeemixApp {
 				}
 
 				this.queue[currentUUID].status = 'downloading'
-				const currentItem: any = JSON.parse(
-					fs.readFileSync(configFolder + `queue${sep}${currentUUID}.json`).toString()
-				)
+				const currentItem: any = JSON.parse(fs.readFileSync(configFolder + `queue${sep}${currentUUID}.json`).toString())
 
 				let downloadObject: any
 				switch (currentItem.__type__) {
@@ -524,12 +525,8 @@ export class DeemixApp {
 			try {
 				if (filename === 'order.json') {
 					try {
-						const parsed = JSON.parse(
-							fs.readFileSync(configFolder + `queue${sep}order.json`).toString()
-						)
-						this.queueOrder = Array.isArray(parsed)
-							? parsed.filter((entry: any) => typeof entry === 'string')
-							: []
+						const parsed = JSON.parse(fs.readFileSync(configFolder + `queue${sep}order.json`).toString())
+						this.queueOrder = Array.isArray(parsed) ? parsed.filter((entry: any) => typeof entry === 'string') : []
 					} catch {
 						this.queueOrder = []
 						writeJsonAtomic(configFolder + `queue${sep}order.json`, this.queueOrder)
@@ -537,9 +534,7 @@ export class DeemixApp {
 				} else {
 					let currentItem: any
 					try {
-						currentItem = JSON.parse(
-							fs.readFileSync(configFolder + `queue${sep}${filename}`).toString()
-						)
+						currentItem = JSON.parse(fs.readFileSync(configFolder + `queue${sep}${filename}`).toString())
 					} catch {
 						safeUnlink(configFolder + `queue${sep}${filename}`)
 						return
@@ -590,5 +585,4 @@ export class DeemixApp {
 			}
 		})
 	}
-
 }
