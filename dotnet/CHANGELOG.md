@@ -1,0 +1,64 @@
+# Changelog
+
+Formato: [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). Versiones: [Semantic Versioning](https://semver.org/lang/es/).
+
+## [1.2.1] - 2026-12-09
+
+### Changed
+
+- Revisión de layout y textos de la UI Avalonia: paneles Catálogo y Descargas con `Grid` (listas en fila `*`) para que crezcan/encojan con la ventana sin desbordar; paneles Etiquetas, Ecualizador y Acerca de envueltos en `ScrollViewer` para ventanas bajas.
+- Escala de espaciados unificada (márgenes 20, separación entre controles 12, tarjetas con padding 16) y ventana mínima reducida a 760×500.
+- Etiquetas de campo sobre cada entrada (enlace, archivo MP3, título, artista, álbum), botones con texto uniforme sin glifos, y corrección de textos («pestaña» → «sección»). La cola muestra el nombre del archivo descargado para no desbordar en anchos reducidos.
+
+## [1.2.0] - 2026-12-09
+
+### Added
+
+- UI Avalonia única multiplataforma en `DeemixClone.UI` (`net11.0`): sidebar de navegación, tema oscuro Fluent con paleta azul/morado (degradados `#0B1026`→`#25145E`→`#0E2A5C`, acentos `#6C5CE7`/`#00B4DB`), tarjetas redondeadas y botones de acento.
+- Job `package-macos` en CI (`macos-latest`): publica `osx-arm64` y `osx-x64` single-file, crea el universal con `lipo` y lo adjunta a la GitHub Release con sus checksums.
+
+### Changed
+
+- La UI WinForms (`net11.0-windows`) y el proyecto separado `DeemixClone.Mac` se reemplazan por la aplicación Avalonia única; en Windows se publica como `WinExe` (sin consola) vía propiedad condicional por RID.
+- Versión de la solución a `1.2.0`.
+
+## [1.1.0] - 2026-12-09
+
+### Added
+
+- `PeakingEqualizer`: ecualizador de 3 bandas (filtros peaking biquad, ganancia en dB, neutro por defecto) en `DeemixClone.Core`, con pruebas dedicadas.
+- Descargas multihilo: `DownloadQueue.ProcessAsync` procesa la cola en paralelo con límite de concurrencia (`SemaphoreSlim`) y acceso thread-safe; botón «Procesar todas (multihilo)» en la UI WinForms y en la GUI macOS.
+- Aplicación macOS `DeemixClone.Mac` (Avalonia 11, `net11.0`): GUI completa con pestañas Catálogo, Descargas, Etiquetas ID3v1, Ecualizador y Acerca de, reutilizando el Core.
+- Distribución macOS **universal zero-dependencies**: publicación single-file self-contained para `osx-arm64` y `osx-x64` fusionada con `lipo` (Mach-O universal x86_64 + arm64); no requiere Xcode completo ni workload `macos`, solo Command Line Tools.
+
+### Changed
+
+- Versión de la solución a `1.1.0` (`Directory.Build.props`, workflow, instalador Inno Setup y artefactos `DeemixClone_v1.1.0_…`).
+
+## [1.0.0] - 2026-12-08
+
+### Added
+
+- Solución `DeemixClone.slnx` con tres proyectos: `DeemixClone.Core` (`net11.0`), `DeemixClone.UI` (`net11.0-windows` WinForms) y `DeemixClone.Core.Tests` (`net11.0`).
+- `global.json` fijando SDK 11.0.100 con `rollForward: latestFeature`.
+- `Directory.Build.props` (C# 15, nullable, warnings como errores, versión 1.0.0), `Directory.Build.targets` (configuraciones Debug/Release) y `Directory.Packages.props` (versiones NuGet centralizadas y estables). El Windows targeting se habilita en `src/DeemixClone.UI/DeemixClone.UI.csproj`.
+- `LinkParser`: análisis de enlaces Deezer, Spotify, Apple Music, YouTube, ISRC y archivos directos.
+- `LocalCatalog`, `DownloadQueue` con estados, `MetadataTagger` (ID3v1) y `DataPaths` (datos y logs persistentes).
+- Interfaz WinForms con pestañas Catálogo, Descargas, Etiquetas, Reproductor y Acerca de.
+- 34 pruebas unitarias y de regresión con xUnit (parser, cola, catálogo, etiquetado, rutas de datos y descarga local).
+- Script `installer/DeemixClone.iss` para Inno Setup 7.1.1 x64 con instalación silenciosa, accesos directos, registro, desinstalador y preservación de datos.
+- Workflow `.github/workflows/net11.yml`: restauración, análisis estático, Debug, Release, pruebas, publicación self-contained x64/ARM64, ZIPs, instalador, SHA256, validación y GitHub Release en tags `v*`.
+- Documentación: README, CHANGELOG, RELEASE_NOTES.
+
+### Changed
+
+- Rewrite del proyecto React original a aplicación de escritorio .NET 11 (WinForms).
+- Distribuciones self-contained y single-file, sin runtime externo ni Native AOT/trimming agresivo.
+
+### Removed
+
+- Código React/TypeScript/Vite de esta rama; conservado en `backup/react-stable`.
+
+### Notes
+
+- No se alteraron reglas de negocio previas porque el repositorio original no era un proyecto .NET; las funciones no replicadas se documentan en el README.

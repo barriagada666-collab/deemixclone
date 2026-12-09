@@ -1,6 +1,6 @@
 ; DeemixClone v1.2.1 — Inno Setup 7.1.1 x64
 ; Compilado con el instalador oficial verificado: SHA256 8a5a6711c3766a6e5fb74f280ba0e3551e719ce94538d901fdbd1f8f9920b3f0
-; Las rutas son relativas al directorio del script (installer/), por eso usan ..\artifacts.
+; Las rutas son relativas al directorio del script (dotnet/installer/), por eso usan ..\..\artifacts.
 
 #define AppName "DeemixClone"
 #define AppVersion "1.2.1"
@@ -19,7 +19,7 @@ AppSupportURL=https://github.com/barriagada666-collab/deemixclone/issues
 DefaultDirName={autopf}\{#AppName}
 DefaultGroupName={#AppName}
 UninstallDisplayIcon={app}\{#AppExe}
-OutputDir=..\artifacts\installer
+OutputDir=..\..\artifacts\installer
 OutputBaseFilename=DeemixClone_v1.2.1_NET11_SETUP_ZERO_DEPENDENCIES
 Compression=lzma2
 SolidCompression=yes
@@ -47,7 +47,7 @@ Name: "english"; MessagesFile: "compiler:Default.isl"
 Name: "desktopicon"; Description: "Crear acceso directo en el escritorio"; GroupDescription: "Accesos directos:"; Flags: unchecked
 
 [Files]
-Source: "..\artifacts\publish\win-x64\DeemixClone.exe"; DestDir: "{app}"; Flags: ignoreversion
+Source: "..\..\artifacts\publish\win-x64\DeemixClone.exe"; DestDir: "{app}"; Flags: ignoreversion
 
 [Icons]
 Name: "{autoprograms}\{#AppName}\{#AppName}"; Filename: "{app}\{#AppExe}"

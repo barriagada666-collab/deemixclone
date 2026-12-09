@@ -1,0 +1,27 @@
+# Self-contained ESLint 8 config. The previous one extended
+# "@nuxtjs/eslint-config", which drags in the whole Nuxt/Vue plugin stack
+# (and forced eslint-plugin-vue onto a pure TypeScript server).
+---
+extends:
+  - plugin:@typescript-eslint/recommended
+  - plugin:prettier/recommended
+parser: "@typescript-eslint/parser"
+parserOptions:
+  ecmaVersion: 2022
+  sourceType: module
+plugins:
+  - "@typescript-eslint"
+rules:
+  "@typescript-eslint/no-unused-vars":
+    - error
+    - args: all
+      argsIgnorePattern: ^_
+  "@typescript-eslint/no-explicit-any": off
+  # Legacy codebase: express RequestHandler<{}, {}, {}, Q> generics and
+  # undescribed @ts-expect-error on untyped deemix/deezer-js imports.
+  "@typescript-eslint/no-empty-object-type": off
+  "@typescript-eslint/ban-ts-comment": off
+  "@typescript-eslint/no-require-imports": off
+  no-unused-vars: off
+  no-console: off
+  camelcase: off

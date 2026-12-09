@@ -1,179 +1,101 @@
-# DeemixClone
+# deemix-gui
+An electron app that wraps deemix-webui and lets you use the deemix-js library.
 
-Aplicación de escritorio para descarga y gestión de música, reescrita en **.NET 11** a partir del proyecto original `deemixclone` (React 19 + TypeScript + Vite 8). Esta rama (`migration/net11`) constituye la versión **v1.2.1** y conserva la versión React estable en la rama `backup/react-stable`.
+> **This GitHub repository is the home of the complete GUI.** (Canonical
+> development also lives on GitLab at
+> [barriagada666/deemix-gui](https://gitlab.com/barriagada666/deemix-gui);
+> this copy is kept in sync.) The former .NET 11 / Avalonia rewrite of this
+> same project is preserved intact under [`dotnet/`](dotnet/README.md) and
+> keeps its own CI (`net11.yml`) and `v1.*` releases; the GUI (Electron)
+> lives at the repository root with `v2026.*` releases. The webui is
+> vendored under `webui/` (no git submodule needed any more).
 
-## Descripción
+Modernized (2026): Electron 39, Node 22, TypeScript 5.9, Express 4.22,
+Vue 2.7 (latest Vue 2 release, with native Composition API), Rollup 2.79 +
+esbuild 0.25, Jest 29, ESLint 8. See [AUDIT.md](AUDIT.md) for the full
+audit (bugs fixed, security fixes, dependency upgrades and verification),
+and [CHANGELOG.md](CHANGELOG.md) / [RELEASE_NOTES.md](RELEASE_NOTES.md) /
+[INSTALLATION.md](INSTALLATION.md) / [BUILD.md](BUILD.md) /
+[TESTING.md](TESTING.md) / [SECURITY.md](SECURITY.md) /
+[QA_REPORT.md](QA_REPORT.md) for the v2026.12.8 GUI release documentation.
+`./scripts/package-release.sh v2026.12.8` rebuilds the complete GUI
+release set (macOS universal DMG/ZIP, Windows portable + setup EXE,
+source ZIP, checksums) under `release/`.
 
-DeemixClone ofrece un catálogo local, cola de descargas, etiquetado ID3v1 de MP3 y un reproductor WAV básico. Las distribuciones **Release** son **self-contained** y **single-file**: no requieren instalar .NET Runtime ni Desktop Runtime. El ZIP DEBUG incluye símbolos y no es single-file.
+## Downloads (zero-dependency artifacts)
+End users need **no Node.js install** for any of these:
 
-> **Alcance de v1.0.0:** es un rewrite del núcleo funcional, no una migración de un proyecto .NET previo (el repositorio original no contenía código .NET). Las funciones no replicadas se listan en [Brechas funcionales](#brechas-funcionales).
+| Artifact | Command | Notes |
+| --- | --- | --- |
+| Standalone server (Linux/Windows/macOS) | `yarn dist-server` | Single binary per platform with Node 22 embedded (`@yao-pkg/pkg`), plus xz-ultra compressed copies. |
+| macOS universal app | `yarn dist-mac-universal` | One **x64+arm64 universal** `.app` in an LZMA-compressed (ULFO) DMG, built with `compression: maximum`. Unsigned (right-click → Open on first launch). |
+| Windows portable | `yarn dist-win-portable` | Single portable `.exe` (NSIS LZMA, maximum compression), no installation. Building on macOS/Linux needs Wine for the NSIS stub; the GitLab CI windows job builds it without Wine. |
+| Windows installer / Linux AppImage+deb | `yarn dist` | Standard electron-builder targets. |
 
-## Arquitectura
+CI builds all of the above: `.gitlab-ci.yml` on GitLab (cross-compiled
+server binaries from Linux, Electron Linux, Windows portable on a Windows
+runner, macOS universal DMG on a self-hosted `macos` runner) and
+`.github/workflows/gui.yml` here on GitHub (tests on Linux, Windows
+portable+setup and macOS universal DMG on tags `v2026.*`).
 
-```
-DeemixClone.slnx
-├─ src/DeemixClone.Core        Biblioteca net11.0 (sin dependencias externas)
-│   ├─ LinkParser              Enlaces Deezer/Spotify/Apple/YouTube/ISRC/archivos
-│   ├─ LocalCatalog            Catálogo local de ejemplo
-│   ├─ DownloadQueue           Cola con estados y delegado de descarga inyectable
-│   ├─ LocalFileDownloader     Copia de archivos locales (descarga remota no implementada)
-│   ├─ MetadataTagger          Etiquetas ID3v1 (MP3)
-│   └─ DataPaths               Rutas persistentes y logging
-├─ src/DeemixClone.UI          Avalonia UI net11.0 (single-file, Windows/macOS)
-├─ tests/DeemixClone.Core.Tests xUnit sobre net11.0
-├─ installer/DeemixClone.iss   Inno Setup 7.1.1
-└─ .github/workflows/net11.yml CI, empaquetado y Release
-```
+## Running from source
+You need Node **>= 20** and yarn 1.x. Using `yarn` classic is recommended
+(it is what the lockfiles are for).
 
-La separación Core/UI permite ejecutar las pruebas en macOS/Linux; la UI se compila con `EnableWindowsTargeting=true`.
+The webui is included in this repository under `webui/` (vendored from
+deemix-webui — no submodule step needed). Upstream GitLab layout keeps it
+as a submodule; everything else is identical.
 
-## Tecnologías y versiones
+Install the dependencies using `yarn install-all` for production.
+Install the dependencies using `yarn install-all-dev` for development.
+Then you should be able to run the app with `yarn start`.
+If you want to further develop deemix-gui and propose a PR, use `yarn dev`
 
-| Componente | Versión |
-|---|---|
-| .NET SDK | 11.0.101 (global.json fija 11.0.100, `rollForward: latestFeature`) |
-| Target frameworks | `net11.0` (Core, UI Avalonia y tests) |
-| Lenguaje | C# 15 (`LangVersion 15.0`) |
-| UI | Windows Forms (`UseWindowsForms=true`) |
-| Inno Setup | 7.1.1 x64, edición estable (28-oct-2026), SHA256 `8a5a6711…b3f0` |
-| Pruebas | xUnit 2.9.3, Microsoft.NET.Test.Sdk 18.13.0, xunit.runner.visualstudio 4.0.2 |
+Commands for easy setup:
 
-## Requisitos mínimos
-
-- **PORTABLE / SETUP:** Windows 10 o superior, x64 o ARM64 según el paquete. Sin runtime previo.
-- **Desarrollo:** SDK de .NET 11; para compilar la UI fuera de Windows, `EnableWindowsTargeting=true` (ya configurado). Para generar el instalador, Inno Setup 7.1.1 en Windows.
-- Sin bases de datos ni servicios obligatorios en v1.0.0.
-
-## Arquitecturas soportadas
-
-| Artefacto | Arquitectura |
-|---|---|
-| `DeemixClone_v1.2.1_NET11_PORTABLE_ZERO_DEPENDENCIES.zip` | Windows x64 |
-| `DeemixClone_v1.2.1_NET11_PORTABLE_ARM64_ZERO_DEPENDENCIES.zip` | Windows ARM64 |
-| `DeemixClone_v1.2.1_NET11_SETUP_ZERO_DEPENDENCIES.exe` | Windows x64 |
-| `DeemixClone_v1.2.1_NET11_MACOS_UNIVERSAL_ZERO_DEPENDENCIES.zip` | macOS universal (x86_64 + arm64, Apple Silicon/Intel) |
-
-No se asume compatibilidad cruzada: cada paquete se publica con su `RuntimeIdentifier` y se valida por separado en CI (existencia, tamaño y firma PE). La ejecución funcional en Windows debe realizarse en el equipo de destino.
-
-## Ausencia de runtimes adicionales
-
-Todas las distribuciones Release usan `--self-contained true` y `PublishSingleFile=true`, con `IncludeNativeLibrariesForSelfExtract=true`. El ejecutable incorpora el runtime de .NET 11 y las bibliotecas nativas; no descarga nada durante la instalación. No se habilitó trimming agresivo ni Native AOT (Avalonia usa reflexión y recursos).
-
-## Instalación
-
-### Instalador
-
-1. Descargar `DeemixClone_v1.2.1_NET11_SETUP_ZERO_DEPENDENCIES.exe`.
-2. Verificar el SHA256 contra `checksums_sha256.txt`.
-3. Ejecutar el instalador (requiere administrador).
-4. Instalación silenciosa: `DeemixClone_v1.2.1_NET11_SETUP_ZERO_DEPENDENCIES.exe /VERYSILENT /SUPPRESSMSGBOXES /NORESTART`.
-
-### Portable
-
-1. Descargar el ZIP de la arquitectura correcta.
-2. Extraer y ejecutar `DeemixClone.exe`.
-3. No requiere instalación ni permisos de administrador.
-
-## Uso
-
-- **Catálogo:** lista de pistas locales con título, artista, álbum y duración.
-- **Descargas:** pegar un enlace/ISRC y usar *Agregar enlace*. *Procesar siguiente* copia archivos locales; la descarga remota no está implementada en v1.0.0 (ver brechas).
-- **Etiquetas:** seleccionar un MP3 y escribir etiquetas ID3v1.
-- **Reproductor:** seleccionar un WAV y reproducir/detener.
-- **Acerca de:** versión, target, rutas de datos y log.
-
-## Compilación
-
-Restauración:
-
-```bash
-dotnet restore DeemixClone.slnx
+```sh
+# Production
+git clone https://github.com/barriagada666-collab/deemixclone.git . && yarn install-all
+# Development
+git clone https://github.com/barriagada666-collab/deemixclone.git . && yarn install-all-dev
 ```
 
-DEBUG (incluye PDB portable):
+You can change the default port by setting the environment variable `PORT` to any other number before starting the app.
 
-```bash
-dotnet build DeemixClone.slnx -c Debug -warnaserror
+### Environment variables
+| Variable | Purpose |
+| --- | --- |
+| `PORT` / `DEEMIX_SERVER_PORT` | Server port (default 6595) |
+| `DEEMIX_SESSION_SECRET` | Session cookie secret. If unset, a random per-process secret is generated (logins won't survive a restart). |
+| `DEEMIX_SINGLE_USER` | `1`/`true` to enable single-user mode (equivalent to `--singleuser`) |
+| `DEEMIX_DATA_DIR` | deemix data/config directory override (used by the test suite for isolation) |
+| `DEEMIX_LIVE_TESTS=1` | Also run tests that talk to the live Deezer API (needs network; login tests need a real `DEEZER_ARL`) |
+
+## Building the app
+To build the app you need to have git installed and the repo cloned with `git`.
+Make sure you've installed the dependencies for all packages (the root folder, `server` and `webui`).
+Then from the root folder run `yarn dist` to make a distributable package for your current OS or `yarn dist-server` to make an executable for only the server (zero-dependency, Node embedded).
+
+## Testing
+```sh
+yarn --cwd server test   # 7 suites (live Deezer tests are opt-in, see above)
+yarn --cwd webui test    # 4 suites
+yarn --cwd server lint && yarn --cwd server tsc-check
 ```
 
-RELEASE self-contained single-file:
+## Feature requests
+Before asking for a feature make sure it isn't an already open issue on the repo
 
-```bash
-dotnet publish src/DeemixClone.UI/DeemixClone.UI.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -o artifacts/publish/win-x64
-dotnet publish src/DeemixClone.UI/DeemixClone.UI.csproj -c Release -r win-arm64 --self-contained true -p:PublishSingleFile=true -o artifacts/publish/win-arm64
-```
+# License
+This program is free software: you can redistribute it and/or modify
+it under the terms of the GNU General Public License as published by
+the Free Software Foundation, either version 3 of the License, or
+(at your option) any later version.
 
-Instalador (en Windows, con Inno Setup 7.1.1):
+This program is distributed in the hope that it will be useful,
+but WITHOUT ANY WARRANTY; without even the implied warranty of
+MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+GNU General Public License for more details.
 
-```powershell
-& "$env:ISCC" installer\DeemixClone.iss
-```
-
-Artefactos generados por CI:
-
-- `DeemixClone_v1.2.1_NET11_DEBUG.zip`
-- `DeemixClone_v1.2.1_NET11_PORTABLE_ZERO_DEPENDENCIES.zip`
-- `DeemixClone_v1.2.1_NET11_PORTABLE_ARM64_ZERO_DEPENDENCIES.zip`
-- `DeemixClone_v1.2.1_NET11_SETUP_ZERO_DEPENDENCIES.exe`
-- `checksums_sha256.txt`
-
-## Pruebas
-
-```bash
-dotnet test tests/DeemixClone.Core.Tests/DeemixClone.Core.Tests.csproj -c Debug
-dotnet format DeemixClone.slnx --verify-no-changes --no-restore
-```
-
-El pipeline bloquea el release si hay errores de compilación, advertencias (`-warnaserror`), fallos de formato o pruebas fallidas.
-
-## Configuración y datos persistentes
-
-Los datos se guardan fuera del directorio de instalación, en `%APPDATA%\DeemixClone`:
-
-- `Downloads/` — archivos copiados por la cola.
-- `deemixclone.log` — registro de eventos (fecha UTC, acción y resultado).
-
-La ruta se registra en `HKCU\Software\DeemixClone\DataDir`. No se almacenan secretos en el código, los ZIPs ni el instalador.
-
-## Base de datos y migraciones
-
-No hay base de datos en v1.0.0: el catálogo es un conjunto de datos en memoria definido en `LocalCatalog`. No hay migraciones EF Core ni esquema que validar.
-
-## Logs
-
-`DataPaths.AppendLog` escribe cada acción relevante en `deemixclone.log`. Si la carpeta de datos no se puede crear, la aplicación muestra el error en un cuadro de diálogo en las operaciones y en la pestaña *Acerca de* indica `No disponible: ...`.
-
-## Seguridad
-
-- El instalador se descarga en CI desde el release oficial de `jrsoftware/issrc` y se valida por SHA256 antes de usarse.
-- Los artefactos publican `checksums_sha256.txt` generado con `Get-FileHash`.
-- Sin credenciales embebidas. Las funciones que requieran claves externas no están incluidas en esta versión.
-
-## Resolución de problemas
-
-| Síntoma | Acción |
-|---|---|
-| El instalador pide .NET | No corresponde a esta versión; verificar SHA256 del artefacto. |
-| La cola marca "Failed" | En v1.0.0 solo se procesan archivos locales; revisar la ruta. |
-| "No hay elementos en cola" | Agregar primero un enlace. |
-| Error al etiquetar | El archivo debe ser MP3 y los campos no superar 30 bytes ASCII. |
-| El reproductor no suena | Solo se admite WAV con `SoundPlayer`. |
-
-## Actualizaciones
-
-El registro `HKCU\Software\DeemixClone\Version` permite detectar versiones instaladas. El instalador usa un `AppId` estable y conserva `%APPDATA%\DeemixClone` al actualizar.
-
-## Desinstalación
-
-Panel de Control → Aplicaciones → DeemixClone → Desinstalar, o el acceso *Desinstalar DeemixClone* del menú Inicio. La desinstalación no elimina los datos del usuario.
-
-## Brechas funcionales
-
-Funciones del proyecto React original **no incluidas** en v1.0.0: descarga remota desde Deezer/Spotify/Apple/YouTube, conversión FLAC/320 kbps, etiquetado Vorbis para FLAC, reproducción de MP3/FLAC, ecualizador, letras sincronizadas, gestión de cuentas, integración Gemini y vistas de álbumes/artistas/playlists. La descarga local, el catálogo y el etiquetado ID3v1 son implementaciones nuevas, no equivalentes completos de aquellas vistas.
-
-## Historial de versiones
-
-- **1.2.1** — UI Avalonia única multiplataforma (tema oscuro azul/morado) para Windows y macOS, universal macOS en CI, descargas multihilo y ecualizador.
-- **1.1.0** — Ecualizador peaking, descargas multihilo y app macOS Avalonia universal.
-- **1.0.0** — Rewrite a .NET 11 / WinForms, Core multiplataforma, 34 pruebas, self-contained x64 y ARM64, instalador Inno Setup 7.1.1, CI y Release verificada.
-- **0.x** — Versión React/TypeScript original (conservada en `backup/react-stable`).
+You should have received a copy of the GNU General Public License
+along with this program. If not, see <https://www.gnu.org/licenses/>.

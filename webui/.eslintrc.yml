@@ -1,0 +1,26 @@
+# Self-contained ESLint 8 config (previously extended @nuxtjs/eslint-config
+# 6.0.1, which pinned the whole Nuxt 2 plugin stack).
+---
+extends:
+  - plugin:vue/recommended
+  - plugin:@typescript-eslint/recommended
+  # NOTE: plugin:prettier intentionally not extended here; formatting churn
+  # on the community translation files outweighs its value for this UI.
+parser: "vue-eslint-parser"
+parserOptions:
+  ecmaVersion: 2022
+  sourceType: module
+  parser: "@typescript-eslint/parser"
+plugins:
+  - "@typescript-eslint"
+rules:
+  "@typescript-eslint/no-unused-vars":
+    - error
+    - args: all
+      argsIgnorePattern: ^_
+  no-unused-vars: off
+  no-console: off
+  camelcase: off
+  vue/no-v-html: off
+  vue/multi-word-component-names: off
+  "@typescript-eslint/no-this-alias": off

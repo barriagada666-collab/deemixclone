@@ -3,7 +3,7 @@ name: DeemixClone .NET 11 — CI, empaquetado y release
 on:
   push:
     branches: [main, migration/net11]
-    tags: ['v*']
+    tags: ['v1.*']  # GUI releases use v2026.* (see gui.yml)
   pull_request:
     branches: [main, migration/net11]
   workflow_dispatch:
@@ -29,21 +29,21 @@ jobs:
         with:
           dotnet-version: ${{ env.DOTNET_VERSION }}
       - name: Restauración limpia
-        run: dotnet restore DeemixClone.slnx
+        run: dotnet restore dotnet/DeemixClone.slnx
       - name: Análisis estático de formato
-        run: dotnet format DeemixClone.slnx --verify-no-changes --no-restore
+        run: dotnet format dotnet/DeemixClone.slnx --verify-no-changes --no-restore
       - name: Compilación Debug (warnings como errores)
-        run: dotnet build DeemixClone.slnx --no-restore -c Debug -warnaserror
+        run: dotnet build dotnet/DeemixClone.slnx --no-restore -c Debug -warnaserror
       - name: Compilación Release (warnings como errores)
-        run: dotnet build DeemixClone.slnx --no-restore -c Release -warnaserror
+        run: dotnet build dotnet/DeemixClone.slnx --no-restore -c Release -warnaserror
       - name: Pruebas unitarias y de regresión
-        run: dotnet test tests/DeemixClone.Core.Tests/DeemixClone.Core.Tests.csproj --no-build -c Debug --logger "trx;LogFileName=results.trx"
+        run: dotnet test dotnet/tests/DeemixClone.Core.Tests/DeemixClone.Core.Tests.csproj --no-build -c Debug --logger "trx;LogFileName=results.trx"
       - name: Publicar resultados de pruebas
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: test-results
-          path: tests/DeemixClone.Core.Tests/TestResults/*.trx
+          path: dotnet/tests/DeemixClone.Core.Tests/TestResults/*.trx
           if-no-files-found: ignore
 
   package:
@@ -98,14 +98,14 @@ jobs:
       - name: Restauración y compilación Debug
         shell: pwsh
         run: |
-          dotnet restore DeemixClone.slnx
-          dotnet build src/DeemixClone.UI/DeemixClone.UI.csproj -c Debug -r win-x64 --self-contained true -o artifacts/debug
+          dotnet restore dotnet/DeemixClone.slnx
+          dotnet build dotnet/src/DeemixClone.UI/DeemixClone.UI.csproj -c Debug -r win-x64 --self-contained true -o artifacts/debug
 
       - name: Publicar Release self-contained single-file (x64 y ARM64)
         shell: pwsh
         run: |
           foreach ($rid in @('win-x64','win-arm64')) {
-            dotnet publish src/DeemixClone.UI/DeemixClone.UI.csproj -c Release -r $rid --self-contained true -p:PublishSingleFile=true -o "artifacts/publish/$rid"
+            dotnet publish dotnet/src/DeemixClone.UI/DeemixClone.UI.csproj -c Release -r $rid --self-contained true -p:PublishSingleFile=true -o "artifacts/publish/$rid"
           }
 
       - name: Generar ZIPs DEBUG y PORTABLE
@@ -119,7 +119,7 @@ jobs:
       - name: Compilar instalador Inno Setup 7
         shell: pwsh
         run: |
-          & $env:ISCC installer\DeemixClone.iss
+          & $env:ISCC dotnet\installer\DeemixClone.iss
           if ($LASTEXITCODE -ne 0) { throw "ISCC falló con código $LASTEXITCODE" }
           Copy-Item artifacts\installer\DeemixClone_v1.2.1_NET11_SETUP_ZERO_DEPENDENCIES.exe artifacts\DeemixClone_v1.2.1_NET11_SETUP_ZERO_DEPENDENCIES.exe -Force
 
@@ -178,8 +178,8 @@ jobs:
 
       - name: Publicar macOS arm64 y x64 (single-file, self-contained)
         run: |
-          dotnet publish src/DeemixClone.UI/DeemixClone.UI.csproj -c Release -r osx-arm64 --self-contained true -p:PublishSingleFile=true -o artifacts/macos/arm64
-          dotnet publish src/DeemixClone.UI/DeemixClone.UI.csproj -c Release -r osx-x64 --self-contained true -p:PublishSingleFile=true -o artifacts/macos/x64
+          dotnet publish dotnet/src/DeemixClone.UI/DeemixClone.UI.csproj -c Release -r osx-arm64 --self-contained true -p:PublishSingleFile=true -o artifacts/macos/arm64
+          dotnet publish dotnet/src/DeemixClone.UI/DeemixClone.UI.csproj -c Release -r osx-x64 --self-contained true -p:PublishSingleFile=true -o artifacts/macos/x64
 
       - name: Crear binario universal con lipo y empaquetar
         run: |

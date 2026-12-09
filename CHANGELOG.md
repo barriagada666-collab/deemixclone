@@ -1,64 +1,73 @@
 # Changelog
 
-Formato: [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). Versiones: [Semantic Versioning](https://semver.org/lang/es/).
+## v2026.12.9 — 2026-12-09 (GUI navigation hotfix)
 
-## [1.2.1] - 2026-12-09
+Hotfix release: v2026.12.8 shipped a broken sidebar/search stack
+(Vue 2.7 `setup()` has no `ctx.root`, so the sidebar rendered no links
+and Search/About/Artist/Favorites crashed during setup — caught by
+driving the packaged UI over CDP; automated suites never rendered
+those components).
 
-### Changed
+### Fixed
+- Sidebar/sections using `ctx.root` → `getCurrentInstance().proxy`;
+  theme toggles are now keyboard-accessible buttons.
+- Search: strict URL host validation, error/sequence handling in the
+  search hooks (no more infinite spinners or stale results leaking
+  across terms), searchbar keyboard handling modernized.
+- Link Analyzer: loading/server-error states (unsupported vs failure
+  are now distinguished), listener cleanup, partial-payload guards,
+  and paste-to-analyze actually calls the API (dead socket event removed).
+- Settings: login/logout/change-account survive transport failures,
+  store-driven account switching, Clipboard API copy, dead code removed.
+- About: live store watch instead of mount-time snapshot.
+- Home/Charts/Favorites: fetch guards; download-all includes Spotify
+  playlists; favorites refresh cannot spin forever.
+- Tracklist: router→page payload race fixed via a payload cache +
+  mount-time fetch; listeners cleaned up; Spotify selection download
+  and reactive `selected` flags fixed.
+- Backend routes: getChartTracks/getHome/getCharts/getUserFavorites
+  answer JSON errors instead of hanging; search parameter validation;
+  saveSettings reads the JSON body (was reading the query string);
+  websocket frames validated.
 
-- Revisión de layout y textos de la UI Avalonia: paneles Catálogo y Descargas con `Grid` (listas en fila `*`) para que crezcan/encojan con la ventana sin desbordar; paneles Etiquetas, Ecualizador y Acerca de envueltos en `ScrollViewer` para ventanas bajas.
-- Escala de espaciados unificada (márgenes 20, separación entre controles 12, tarjetas con padding 16) y ventana mínima reducida a 760×500.
-- Etiquetas de campo sobre cada entrada (enlace, archivo MP3, título, artista, álbum), botones con texto uniforme sin glifos, y corrección de textos («pestaña» → «sección»). La cola muestra el nombre del archivo descargado para no desbordar en anchos reducidos.
+Verified end-to-end by driving the Electron UI (sidebar navigation,
+live search, link analyzer, charts, favorites, album tracklist,
+about and settings all rendered correctly).
 
-## [1.2.0] - 2026-12-09
+## v2026.12.8 — 2026-12-08 (GUI modernization release)
 
-### Added
+First modernized release of the complete deemix-gui application.
+Last upstream release baseline: commits of 2022-12-14 (`5d447b6` gui,
+`2d19ccc` webui). Full detail: [AUDIT.md](AUDIT.md).
 
-- UI Avalonia única multiplataforma en `DeemixClone.UI` (`net11.0`): sidebar de navegación, tema oscuro Fluent con paleta azul/morado (degradados `#0B1026`→`#25145E`→`#0E2A5C`, acentos `#6C5CE7`/`#00B4DB`), tarjetas redondeadas y botones de acento.
-- Job `package-macos` en CI (`macos-latest`): publica `osx-arm64` y `osx-x64` single-file, crea el universal con `lipo` y lo adjunta a la GitHub Release con sus checksums.
+### Changed (GUI stack)
+- Electron 22 → 39.8.10; electron-builder 23 → 26.18; Node 22 packaging
+  (`@yao-pkg/pkg` replaces archived `pkg`).
+- WebUI: Vue 2.7.16 (native Composition API, `@vue/composition-api` removed),
+  esbuild 0.25, Rollup 2.79, Jest 29, ESLint 8.57.
+- Embedded server: TypeScript 5.9, Express 4.22, Jest 29, webpack 5.113,
+  native `fetch` instead of the undeclared `got`.
 
-### Changed
+### Fixed
+- Test suite did not load (5/6 suites): repaired harness, routes, methods
+  and payloads; live-network tests are now opt-in (`DEEMIX_LIVE_TESTS=1`).
+- Session secret was hardcoded in source → env/ephemeral secret, secure cookie flags.
+- TLS verification had been disabled (`rejectUnauthorized:false`) → restored.
+- Path traversal in static file serving → confined to the webui folder (403).
+- Electron `new-window` (removed API) → `setWindowOpenHandler`; navigation
+  restricted to the local origin; `electron-context-menu` v4 ESM interop.
+- `--singleuser` silently ignored; queue-file crash guards; `changeAccount`
+  no longer crashes logged-out; packaged-app double-listen fixed.
+- Missing `v-for` keys; unused dependencies removed (`ramda`, `ts-node*`,
+  `dateformat`); undeclared `autoprefixer` now declared.
 
-- La UI WinForms (`net11.0-windows`) y el proyecto separado `DeemixClone.Mac` se reemplazan por la aplicación Avalonia única; en Windows se publica como `WinExe` (sin consola) vía propiedad condicional por RID.
-- Versión de la solución a `1.2.0`.
+### Artifacts (GUI only, zero-dependency for the end user)
+- macOS Universal (x64+arm64) DMG + ZIP
+- Windows portable EXE + ZIP (x64)
+- Windows setup EXE (NSIS, x64, autocontenido)
+- Source ZIP + `checksums_sha256.txt`
 
-## [1.1.0] - 2026-12-09
-
-### Added
-
-- `PeakingEqualizer`: ecualizador de 3 bandas (filtros peaking biquad, ganancia en dB, neutro por defecto) en `DeemixClone.Core`, con pruebas dedicadas.
-- Descargas multihilo: `DownloadQueue.ProcessAsync` procesa la cola en paralelo con límite de concurrencia (`SemaphoreSlim`) y acceso thread-safe; botón «Procesar todas (multihilo)» en la UI WinForms y en la GUI macOS.
-- Aplicación macOS `DeemixClone.Mac` (Avalonia 11, `net11.0`): GUI completa con pestañas Catálogo, Descargas, Etiquetas ID3v1, Ecualizador y Acerca de, reutilizando el Core.
-- Distribución macOS **universal zero-dependencies**: publicación single-file self-contained para `osx-arm64` y `osx-x64` fusionada con `lipo` (Mach-O universal x86_64 + arm64); no requiere Xcode completo ni workload `macos`, solo Command Line Tools.
-
-### Changed
-
-- Versión de la solución a `1.1.0` (`Directory.Build.props`, workflow, instalador Inno Setup y artefactos `DeemixClone_v1.1.0_…`).
-
-## [1.0.0] - 2026-12-08
-
-### Added
-
-- Solución `DeemixClone.slnx` con tres proyectos: `DeemixClone.Core` (`net11.0`), `DeemixClone.UI` (`net11.0-windows` WinForms) y `DeemixClone.Core.Tests` (`net11.0`).
-- `global.json` fijando SDK 11.0.100 con `rollForward: latestFeature`.
-- `Directory.Build.props` (C# 15, nullable, warnings como errores, versión 1.0.0), `Directory.Build.targets` (configuraciones Debug/Release) y `Directory.Packages.props` (versiones NuGet centralizadas y estables). El Windows targeting se habilita en `src/DeemixClone.UI/DeemixClone.UI.csproj`.
-- `LinkParser`: análisis de enlaces Deezer, Spotify, Apple Music, YouTube, ISRC y archivos directos.
-- `LocalCatalog`, `DownloadQueue` con estados, `MetadataTagger` (ID3v1) y `DataPaths` (datos y logs persistentes).
-- Interfaz WinForms con pestañas Catálogo, Descargas, Etiquetas, Reproductor y Acerca de.
-- 34 pruebas unitarias y de regresión con xUnit (parser, cola, catálogo, etiquetado, rutas de datos y descarga local).
-- Script `installer/DeemixClone.iss` para Inno Setup 7.1.1 x64 con instalación silenciosa, accesos directos, registro, desinstalador y preservación de datos.
-- Workflow `.github/workflows/net11.yml`: restauración, análisis estático, Debug, Release, pruebas, publicación self-contained x64/ARM64, ZIPs, instalador, SHA256, validación y GitHub Release en tags `v*`.
-- Documentación: README, CHANGELOG, RELEASE_NOTES.
-
-### Changed
-
-- Rewrite del proyecto React original a aplicación de escritorio .NET 11 (WinForms).
-- Distribuciones self-contained y single-file, sin runtime externo ni Native AOT/trimming agresivo.
-
-### Removed
-
-- Código React/TypeScript/Vite de esta rama; conservado en `backup/react-stable`.
-
-### Notes
-
-- No se alteraron reglas de negocio previas porque el repositorio original no era un proyecto .NET; las funciones no replicadas se documentan en el README.
+### Known limitations
+- macOS build is unsigned/not notarized (no certificates available).
+- Windows artifacts were built on macOS; execution on a clean Windows
+  machine was not verifiable in this environment (see QA_REPORT.md).

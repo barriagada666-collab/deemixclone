@@ -1,50 +1,26 @@
-# DeemixClone v1.2.1 — Notas de lanzamiento
+# Release notes — deemix-gui v2026.12.8
 
-**Fecha:** 2026-12-09
-**Target:** `net11.0` (Core + UI Avalonia multiplataforma) · **C# 15** · SDK 11.0.101
-**Instalador:** Inno Setup 7.1.1 x64 (SHA256 verificado `8a5a6711c3766a6e5fb74f280ba0e3551e719ce94538d901fdbd1f8f9920b3f0`)
+The complete GUI (Electron app with embedded deemix server + webui),
+modernized and repaired. See CHANGELOG.md for the full change list and
+AUDIT.md for the engineering report.
 
-## Qué incluye
+## Downloads (zero-dependency: no Node/runtime install needed)
+- `deemix-gui_v2026.12.8_MACOS_UNIVERSAL.dmg` / `.zip` — Apple Silicon + Intel, unsigned (right-click → Open first launch).
+- `deemix-gui_v2026.12.8_WINDOWS_PORTABLE.exe` + `..._WINDOWS_PORTABLE_ZERO_DEPENDENCIES.zip` — run from any folder.
+- `deemix-gui_v2026.12.8_WINDOWS_SETUP_ZERO_DEPENDENCIES.exe` — NSIS installer (per-user, silent `/S` supported).
+- `deemix-gui_v2026.12.8_SOURCE.zip` — source of this release (gui + webui).
+- `checksums_sha256.txt` — SHA256 for every file above. **Verify before running.**
 
-- **UI Avalonia única para todo el proyecto** (reemplaza a la UI WinForms y a la app separada de macOS): misma aplicación para Windows y macOS, con tema oscuro Fluent en **paleta azul/morado** (degradados, sidebar de navegación, tarjetas y botones de acento).
-- Todo lo de v1.1.0: ecualizador peaking de 3 bandas, descargas multihilo, GUI con pestañas Catálogo/Descargas/Etiquetas ID3v1/Ecualizador/Acerca de y distribución macOS universal zero-dependencies.
-- **CI con job macOS**: el workflow publica `osx-arm64` + `osx-x64`, fusiona el binario universal con `lipo` y lo adjunta automáticamente a la Release junto a los artefactos Windows.
-- **Layout adaptable y textos revisados**: listas en filas `*` de `Grid`, paneles con scroll en ventanas bajas, espaciados unificados, etiquetas de campo y mensajes corregidos.
-- **Ecualizador peaking** de 3 bandas (biquad, ganancia en dB) en el Core.
-- **Descargas multihilo**: `DownloadQueue.ProcessAsync` con paralelismo limitado y thread-safe; botón «Procesar todas (multihilo)» en la UI.
-- **GUI para macOS (nueva)**: aplicación Avalonia con pestañas Catálogo, Descargas, Etiquetas ID3v1, Ecualizador y Acerca de.
-- **Distribución macOS universal zero-dependencies**: binario Mach-O universal x86_64 + arm64, self-contained single-file (Apple Silicon M1 y Intel), sin .NET Runtime externo.
-- Distribuciones Windows **ZERO DEPENDENCIES**: self-contained, single-file, sin descargas durante la instalación.
-- `checksums_sha256.txt` con los hashes de los artefactos Windows y `checksums_macos_sha256.txt` para el paquete macOS.
+## Highlights
+- Electron 39, Node 22 packaging, TS 5.9, Express 4.22, Vue 2.7 webui.
+- Security: hardcoded session secret removed, TLS verification restored,
+  path traversal fixed, Electron renderer hardened.
+- Test suite repaired: 7/7 server suites + 4/4 webui suites green.
 
-## Artefactos
-
-| Archivo | Descripción |
-|---|---|
-| `DeemixClone_v1.2.1_NET11_DEBUG.zip` | Build Debug con PDB portable |
-| `DeemixClone_v1.2.1_NET11_PORTABLE_ZERO_DEPENDENCIES.zip` | Portable Windows x64 |
-| `DeemixClone_v1.2.1_NET11_PORTABLE_ARM64_ZERO_DEPENDENCIES.zip` | Portable Windows ARM64 |
-| `DeemixClone_v1.2.1_NET11_SETUP_ZERO_DEPENDENCIES.exe` | Instalador Inno Setup 7.1.1 x64 |
-| `DeemixClone_v1.2.1_NET11_MACOS_UNIVERSAL_ZERO_DEPENDENCIES.zip` | macOS universal (x86_64 + arm64), single-file |
-| `checksums_sha256.txt` | SHA256 de los artefactos Windows |
-| `checksums_macos_sha256.txt` | SHA256 del artefacto macOS |
-
-## Validaciones
-
-- Restauración limpia, compilación Debug y Release con **0 errores y 0 advertencias** (`-warnaserror`).
-- Análisis estático `dotnet format --verify-no-changes`.
-- **49/49 pruebas** superadas (34 originales + ecualizador + descargas en paralelo).
-- Publicación self-contained verificada para `win-x64`, `win-arm64`, `osx-arm64` y `osx-x64`; binario macOS universal creado con `lipo` y arranque verificado en Apple Silicon (M1).
-- Validación de artefactos y firma PE en CI; verificación de checksums antes de publicar el Release.
-
-## Limitaciones conocidas
-
-Siguen siendo brechas: descarga remota desde servicios de música, conversión FLAC/320 kbps, etiquetas Vorbis, reproducción MP3/FLAC, letras sincronizadas, gestión de cuentas, integración Gemini y vistas de álbumes/artistas/playlists. Ver sección «Brechas funcionales» del README.
-
-## Instalación rápida
-
-Windows portable: extraer el ZIP y ejecutar `DeemixClone.exe`. Instalador: ejecutar el `.exe` (instalación silenciosa con `/VERYSILENT /SUPPRESSMSGBOXES /NORESTART`).
-
-macOS: extraer el ZIP, dar permiso de ejecución (`chmod +x DeemixClone`) y abrir el binario; no requiere instalar .NET.
-
-Los datos se guardan en la carpeta de datos de usuario de la aplicación y se conservan al actualizar o desinstalar.
+## Limitations (declared, not hidden)
+- Unsigned macOS/Windows binaries (no certificates available).
+- Windows artifacts built on macOS and not executed on a clean Windows
+  system in this environment — see QA_REPORT.md before deploying broadly.
+- Internet access to deezer.com is required for the app's features
+  (it is a Deezer download client); "zero dependencies" refers to local
+  runtimes/frameworks only.

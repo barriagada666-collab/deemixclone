@@ -1,0 +1,91 @@
+name: deemix-gui (Electron) — test y release
+
+on:
+  push:
+    branches: [main]
+    tags: ['v2026.*']
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test-linux:
+    name: Build + typecheck + tests (GUI)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Instalar dependencias (raíz + server + webui)
+        run: |
+          corepack enable
+          yarn install --network-concurrency 4
+          yarn --cwd server install --network-concurrency 4
+          yarn --cwd webui install --network-concurrency 4
+      - name: Compilar server y webui
+        run: |
+          yarn --cwd server build
+          yarn --cwd webui build
+      - name: Typecheck y lint (server)
+        run: |
+          yarn --cwd server tsc-check
+          yarn --cwd server lint
+      - name: Pruebas
+        run: |
+          yarn --cwd server test
+          yarn --cwd webui test
+
+  build-windows:
+    name: Windows portable + setup (x64)
+    if: startsWith(github.ref, 'refs/tags/v2026.')
+    runs-on: windows-latest
+    needs: test-linux
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Instalar y compilar artefactos Windows
+        shell: pwsh
+        run: |
+          corepack enable
+          yarn install
+          yarn --cwd server install
+          yarn --cwd webui install
+          yarn dist-win-portable
+          yarn set-version
+          yarn predist
+          .\node_modules\.bin\electron-builder --win nsis --x64
+          yarn reset-version
+      - uses: actions/upload-artifact@v4
+        with:
+          name: deemix-gui-windows
+          path: |
+            dist/deemix-gui-portable.exe
+            dist/deemix-gui_setup.exe
+
+  build-macos:
+    name: macOS universal DMG
+    if: startsWith(github.ref, 'refs/tags/v2026.')
+    runs-on: macos-latest
+    needs: test-linux
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Instalar y compilar DMG universal
+        run: |
+          corepack enable
+          yarn install --network-concurrency 4
+          yarn --cwd server install --network-concurrency 4
+          yarn --cwd webui install --network-concurrency 4
+          yarn dist-mac-universal
+      - uses: actions/upload-artifact@v4
+        with:
+          name: deemix-gui-macos
+          path: dist/deemix-gui-mac-universal.dmg

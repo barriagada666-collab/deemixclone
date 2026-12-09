@@ -1,0 +1,41 @@
+// @ts-expect-error
+import { Deezer } from 'deezer-js'
+import { ApiHandler } from '../../../types'
+import { sessionDZ } from '../../../app'
+import { logger } from '../../../helpers/logger'
+
+const path: ApiHandler['path'] = '/getCharts'
+
+let chartsCache: any
+
+const handler: ApiHandler['handler'] = async (req, res) => {
+	try {
+		if (!chartsCache) {
+			if (!sessionDZ[req.session.id]) sessionDZ[req.session.id] = new Deezer()
+			const dz = sessionDZ[req.session.id]
+
+			const chartsData = await dz.api.get_countries_charts()
+			const countries: any[] = []
+			chartsData.forEach((country: any) => {
+				countries.push({
+					title: country.title.replace('Top ', ''),
+					id: country.id,
+					picture_small: country.picture_small,
+					picture_medium: country.picture_medium,
+					picture_big: country.picture_big
+				})
+			})
+			chartsCache = { data: countries }
+		}
+		res.send(chartsCache)
+	} catch (e: any) {
+		// REPAIR: answer JSON 500 instead of hanging the request; the cache
+		// is only assigned after a successful fetch, so it stays clean.
+		logger.error(e)
+		res.status(500).send({ error: 'Could not load charts' })
+	}
+}
+
+const apiHandler: ApiHandler = { path, handler }
+
+export default apiHandler

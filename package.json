@@ -1,0 +1,104 @@
+{
+  "name": "deemix-gui",
+  "description": "Electron wrapper around deemix-webui using the deemix-js library",
+  "version": "2026.12.8-r227.5543ff4244",
+  "main": "index.js",
+  "repository": "https://gitlab.com/RemixDev/deemix-gui.git",
+  "author": "RemixDev <RemixDev64@gmail.com>",
+  "license": "GPL-3.0-only",
+  "engines": {
+    "node": ">=20",
+    "yarn": ">=1.22"
+  },
+  "scripts": {
+    "install-all": "yarn install && yarn --cwd server install --production && yarn --cwd webui install --production",
+    "install-all-dev": "yarn install && yarn --cwd server install && yarn --cwd webui install",
+    "dev": "yarn --cwd webui dev",
+    "start": "electron . --dev",
+    "predist": "yarn build-server && yarn build-webui",
+    "dist": "yarn set-version && electron-builder && yarn reset-version",
+    "dist:dir": "yarn set-version && yarn predist && electron-builder --dir && yarn reset-version",
+    "dist-mac": "yarn set-version && yarn predist && electron-builder --mac dmg --x64 --arm64 && yarn reset-version",
+    "dist-mac-universal": "yarn set-version && yarn predist && electron-builder --mac dmg:universal && yarn reset-version",
+    "dist-win-portable": "yarn set-version && yarn predist && electron-builder --win portable --x64 && yarn reset-version",
+    "dist-server": "yarn set-version && yarn predist && ./node_modules/.bin/pkg --out-dir dist ./server/package.json && yarn reset-version",
+    "start-server": "yarn --cwd server start",
+    "build-server": "yarn --cwd server build",
+    "build-webui": "yarn --cwd webui build",
+    "set-version": "node scripts/set-version.js",
+    "reset-version": "node scripts/reset-version.js",
+    "check": "node --check index.js && node --check preload.js"
+  },
+  "devDependencies": {
+    "electron": "^39.8.10",
+    "electron-builder": "^26.18.0",
+    "@yao-pkg/pkg": "^6.26.3"
+  },
+  "dependencies": {
+    "electron-context-menu": "^4.1.2",
+    "electron-window-state-manager": "^0.3.2",
+    "yargs": "^17.7.2"
+  },
+  "build": {
+    "appId": "app.deemix.gui",
+    "productName": "deemix-gui",
+    "compression": "maximum",
+    "asar": true,
+    "files": [
+      "index.js",
+      "preload.js",
+      "server/dist/**/*",
+      "webui/public/**/*",
+      "build/**/*",
+      "package.json"
+    ],
+    "mac": {
+      "target": [
+        {
+          "target": "dmg",
+          "arch": "universal"
+        }
+      ],
+      "artifactName": "deemix-gui-mac-universal.${ext}",
+      "category": "public.app-category.music",
+      "identity": null,
+      "hardenedRuntime": false
+    },
+    "dmg": {
+      "format": "ULFO"
+    },
+    "win": {
+      "target": [
+        {
+          "target": "portable",
+          "arch": "x64"
+        },
+        {
+          "target": "nsis",
+          "arch": "x64"
+        }
+      ]
+    },
+    "linux": {
+      "target": [
+        "appimage",
+        "deb"
+      ],
+      "artifactName": "deemix-gui.${ext}",
+      "category": "AudioVideo,Audio",
+      "icon": "build/icon.icns"
+    },
+    "nsis": {
+      "artifactName": "${productName}_setup.${ext}",
+      "oneClick": false,
+      "license": "LICENSE.txt",
+      "allowToChangeInstallationDirectory": true,
+      "uninstallDisplayName": "${productName}",
+      "deleteAppDataOnUninstall": true
+    },
+    "portable": {
+      "artifactName": "${productName}-portable.${ext}",
+      "requestExecutionLevel": "user"
+    }
+  }
+}
