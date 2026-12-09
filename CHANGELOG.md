@@ -2,6 +2,19 @@
 
 Formato: [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). Versiones: [Semantic Versioning](https://semver.org/lang/es/).
 
+## [1.1.0] - 2026-12-09
+
+### Added
+
+- `PeakingEqualizer`: ecualizador de 3 bandas (filtros peaking biquad, ganancia en dB, neutro por defecto) en `DeemixClone.Core`, con pruebas dedicadas.
+- Descargas multihilo: `DownloadQueue.ProcessAsync` procesa la cola en paralelo con límite de concurrencia (`SemaphoreSlim`) y acceso thread-safe; botón «Procesar todas (multihilo)» en la UI WinForms y en la GUI macOS.
+- Aplicación macOS `DeemixClone.Mac` (Avalonia 11, `net11.0`): GUI completa con pestañas Catálogo, Descargas, Etiquetas ID3v1, Ecualizador y Acerca de, reutilizando el Core.
+- Distribución macOS **universal zero-dependencies**: publicación single-file self-contained para `osx-arm64` y `osx-x64` fusionada con `lipo` (Mach-O universal x86_64 + arm64); no requiere Xcode completo ni workload `macos`, solo Command Line Tools.
+
+### Changed
+
+- Versión de la solución a `1.1.0` (`Directory.Build.props`, workflow, instalador Inno Setup y artefactos `DeemixClone_v1.1.0_…`).
+
 ## [1.0.0] - 2026-12-08
 
 ### Added

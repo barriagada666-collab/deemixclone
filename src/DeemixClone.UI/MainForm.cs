@@ -20,7 +20,7 @@ public sealed class MainForm : Form
 
     public MainForm()
     {
-        Text = "DeemixClone v1.0.0 — .NET 11";
+        Text = "DeemixClone v1.1.0 — .NET 11";
         StartPosition = FormStartPosition.CenterScreen;
         Size = new System.Drawing.Size(980, 620);
         MinimumSize = new System.Drawing.Size(760, 480);
@@ -261,7 +261,7 @@ public sealed class MainForm : Form
             Dock = DockStyle.Fill,
             Multiline = true,
             ReadOnly = true,
-            Text = "DeemixClone v1.0.0\r\n" +
+            Text = "DeemixClone v1.1.0\r\n" +
                    "Rewrite de escritorio del proyecto deemixclone original (React/TypeScript).\r\n" +
                    "Target: net11.0-windows | C# 15 | .NET 11 SDK 11.0.101\r\n" +
                    "Instalador: Inno Setup 7.1.1 (x64)\r\n" +
