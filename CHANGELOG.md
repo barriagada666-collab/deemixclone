@@ -1,5 +1,27 @@
 # Changelog
 
+## v2026.12.15 — 2026-12-10 (dependency refresh)
+
+### Changed
+- Electron 39.8.10 → **45.7.0** (app launched and verified over CDP:
+  sidebar/theme/search all render, no errors).
+- Jest 29 → **30** (server + webui), @types/jest 30, esbuild 0.25 →
+  **0.28**, rimraf 5 → **6**, `ejs` 3 → **7**, `dotenv` 16 → **18**,
+  `webpack-cli` 5 → **7**, `ws` 8.23.1 → 8.23.2, @types/node 22.20.8.
+- `uuid` dependency removed: the request id uses Node's native
+  `crypto.randomUUID()`.
+- WebUI submodule updated to its latest `main`.
+
+### Kept on the last compatible line (documented, not upgraded)
+- Vue 2.7.16 (final Vue 2), vue-router 3, vue-i18n 8, vuex 3, Tailwind
+  1.9.6, Rollup 2.80 and rollup-plugin-vue 4: their next majors are a
+  framework rewrite (Vue 3, Tailwind 4 CSS-first config, Rollup 4 plugin
+  set).
+- Express 4.22.3 (Express 5 changes the wildcard routing syntax used by
+  every API route), ESLint 8 (ESLint 9+ requires flat config), TypeScript
+  5.9 (TS 7 is a new compiler generation), yargs 17 (yargs 18 is
+  ESM-only), electron-context-menu 4.1.2 (v5 requires Node >= 24).
+
 ## v2026.12.14 — 2026-12-09 (orphan cleanup)
 
 ### Changed

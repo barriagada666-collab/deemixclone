@@ -1,615 +1,555 @@
+using System.Net.NetworkInformation;
 using Avalonia;
 using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
-using Track = DeemixClone.Core.Track;
+using Path = Avalonia.Controls.Shapes.Path;
 using Avalonia.Input;
 using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.Platform.Storage;
+using Avalonia.Styling;
 using DeemixClone.Core;
 
 namespace DeemixClone.UI;
 
+/// <summary>Paleta equivalente a las variables CSS del webui de Electron.</summary>
+public sealed record Palette(
+    IBrush MainBackground,
+    IBrush PanelsBackground,
+    IBrush SecondaryBackground,
+    IBrush Foreground,
+    IBrush Primary,
+    IBrush TableHighlight,
+    IBrush Muted
+);
+
 /// <summary>
-/// Ventana principal de DeemixClone (UI Avalonia multiplataforma, tema oscuro azul/morado).
-/// Construida por código; la misma GUI se publica para Windows y macOS.
-/// Layout adaptable: sidebar fija razonable, paneles con Grid (listas en fila *) o ScrollViewer.
+/// Réplica en Avalonia del GUI de Electron (deemix-gui):
+/// sidebar de navegación con 7 secciones y selector de tema, buscador superior,
+/// barra lateral derecha de descargas y páginas equivalentes.
 /// </summary>
-public class MainWindow : Window
+public partial class MainWindow : Window
 {
+    // Mismos colores que webui/src/styles/css/base.css (dark / light / purple).
+    private static readonly Dictionary<string, Palette> Palettes = new()
+    {
+        ["dark"] = new Palette(
+            Brushes(" #121216"), Brushes("#1A1A23"), Brushes("#24242E"),
+            Brushes("#EDEDED"), Brushes("#0A85FF"), Brushes("#32323E"), Brushes("#9A9AA8")),
+        ["light"] = new Palette(
+            Brushes("#FFFFFF"), Brushes("#C5C6C9"), Brushes("#EDEDED"),
+            Brushes("#333333"), Brushes("#0A85FF"), Brushes("#D6D6D6"), Brushes("#5A5A5A")),
+        ["purple"] = new Palette(
+            Brushes("#0C041B"), Brushes("#100727"), Brushes("#130A29"),
+            Brushes("#EDEDED"), Brushes("#0A85FF"), Brushes("#311772"), Brushes("#8F84B8"))
+    };
+
+    private static SolidColorBrush Brushes(string hex) => new(Color.Parse(hex.Trim()));
+
+
+    // (icono, etiqueta, mnemonic) en el mismo orden que la sidebar de Electron.
+    private static readonly (string Icon, string Label, string Mnemonic)[] Sections =
+    [
+        ("home", "Inicio", "Inicio"),
+        ("search", "Buscar", "Buscar"),
+        ("show_chart", "Charts", "Charts"),
+        ("star", "Favoritos", "Favoritos"),
+        ("link", "Analizar Enlaces", "Analizar"),
+        ("settings", "Ajustes", "Ajustes"),
+        ("info", "Acerca De", "Acerca")
+    ];
+
+    private static readonly string[] Themes = ["dark", "light", "purple"];
+
     private readonly DownloadQueue _queue = new();
     private readonly PeakingEqualizer _equalizer = new();
 
-    private readonly TextBox _searchInput = new();
-    private readonly ListBox _catalogList = new();
-    private readonly TextBox _linkInput = new();
-    private readonly ListBox _queueList = new();
+    // Shell
+    private readonly List<Action<Palette>> _themeTargets = [];
+    private readonly ToggleButton[] _navButtons = new ToggleButton[Sections.Length];
+    private readonly Path[] _navIcons = new Path[Sections.Length];
+    private readonly TextBlock[] _navLabels = new TextBlock[Sections.Length];
+    private readonly List<(Button Button, string Theme)> _themeButtons = [];
+    private readonly Control[] _pages = new Control[Sections.Length];
+    private readonly List<int> _history = [];
+    private readonly TextBlock _status = new() { TextWrapping = TextWrapping.Wrap, FontSize = 12 };
+    private readonly TextBlock _logo = new() { FontWeight = FontWeight.Bold, HorizontalAlignment = HorizontalAlignment.Center };
 
+    private Border _sidebar = null!;
+    private Border _downloadBar = null!;
+    private StackPanel _downloadBarBody = null!;
+    private StackPanel _downloadBarCollapsed = null!;
+    private Button _downloadToggle = null!;
+    private ScrollViewer _pageScroll = null!;
+    private Grid _pageHost = null!;
+    private Palette _palette = Palettes["dark"];
+    private string _themeName = "dark";
+    private int _currentIndex;
+    private int _historyIndex = -1;
+    private bool _slimSidebar;
+    private bool _downloadBarExpanded = true;
+
+    // Buscador superior
+    private readonly TextBox _searchInput = new();
+
+    // Página Buscar
+    private readonly TextBox _catalogSearch = new();
+    private readonly StackPanel _searchResultsHost = new() { Spacing = 8 };
+    private readonly List<(Button Button, string Tab)> _searchTabButtons = [];
+    private string _searchTerm = "";
+    private string _searchTab = "all";
+
+    // Página Favoritos
+    private readonly StackPanel _favoritesHost = new() { Spacing = 8 };
+    private readonly List<(Button Button, string Tab)> _favoritesTabButtons = [];
+    private string _favoritesTab = "playlist";
+
+    // Página Analizar Enlaces
+    private readonly StackPanel _analyzerHost = new() { Spacing = 12 };
+
+    // Barra de descargas (derecha)
+    private readonly TextBox _linkInput = new();
+    private readonly StackPanel _queueItemsHost = new() { Spacing = 10 };
+    private readonly TextBlock _queueCountLabel = new() { FontSize = 12, Margin = new Thickness(0, 0, 0, 6) };
+    private Button? _processButton;
+    private Button? _processAllButton;
+    private CancellationTokenSource? _processingCts;
+    private string _downloadDirectory = DataPaths.DownloadsDirectory;
+
+    // Página Ajustes
+    private readonly TextBox _downloadDirInput = new();
+    private readonly TextBox _arlInput = new();
+    private readonly NumericUpDown _concurrencyInput = new() { Minimum = 1, Maximum = 16, Value = 4, Increment = 1 };
+    private readonly CheckBox _slimCheckbox = new() { Content = "Barra lateral delgada" };
+
+    // Etiquetas ID3v1
     private readonly TextBox _tagPath = new();
     private readonly TextBox _tagTitle = new();
     private readonly TextBox _tagArtist = new();
     private readonly TextBox _tagAlbum = new();
 
+    // Ecualizador
     private readonly TextBlock[] _bandLabels = new TextBlock[3];
 
-    // REPAIR (P5): los títulos se declaran antes que los arreglos indexados
-    // por ellos, para dimensionarlos desde SectionNames.Length.
-    private static readonly string[] SectionNames = ["Catálogo", "Descargas", "Etiquetas ID3v1", "Ecualizador", "Acerca de"];
-
-    // REPAIR (P2): mnemonics de acceso por teclado (Alt+letra) para la sidebar.
-    private static readonly string[] NavLabels = ["_Catálogo", "_Descargas", "_Etiquetas ID3v1", "Ec_ualizador", "_Acerca de"];
-
-    private readonly Button[] _navButtons = new Button[SectionNames.Length];
-    private readonly Control[] _panels = new Control[SectionNames.Length];
-    private readonly TextBlock _sectionTitle = new() { Classes = { "title" } };
-    private readonly TextBlock _status = new() { TextWrapping = TextWrapping.Wrap };
-
-    private Button? _processButton;
-    private Button? _processAllButton;
-    private CancellationTokenSource? _processingCts;
-
-    // REPAIR (B4/P6): la versión se lee del ensamblado (Directory.Build.props),
-    // no está hardcodeada en tres sitios de la UI.
-    private static string AppVersion =>
-        typeof(MainWindow).Assembly.GetName().Version?.ToString(3) ?? "dev";
-
+    private static string AppVersion => typeof(MainWindow).Assembly.GetName().Version?.ToString(3) ?? "dev";
     private static string DotNetMajor => Environment.Version.Major.ToString();
-
-    private Grid? _contentHost;
 
     public MainWindow()
     {
-        Title = $"DeemixClone v{AppVersion} — .NET {DotNetMajor}";
+        Title = $"DeemixClone {AppVersion}";
         Width = 1100;
         Height = 680;
         MinWidth = 760;
         MinHeight = 500;
 
-        var background = new LinearGradientBrush
-        {
-            StartPoint = new RelativePoint(0, 0, RelativeUnit.Relative),
-            EndPoint = new RelativePoint(1, 1, RelativeUnit.Relative),
-            GradientStops =
-            {
-                new GradientStop(Color.Parse("#0B1026"), 0.0),
-                new GradientStop(Color.Parse("#171238"), 0.4),
-                new GradientStop(Color.Parse("#25145E"), 0.75),
-                new GradientStop(Color.Parse("#0E2A5C"), 1.0),
-            },
-        };
+        var root = new Border();
+        Themed(root, (c, p) => c.Background = p.MainBackground);
 
-        var root = new Border { Background = background };
-        var layout = new Grid
-        {
-            ColumnDefinitions = new ColumnDefinitions("224,*"),
-            Margin = new Thickness(20),
-        };
+        var layout = new Grid { ColumnDefinitions = new ColumnDefinitions("Auto,*,Auto") };
+
+        _sidebar = BuildSidebar();
+        layout.Children.Add(_sidebar);
+
+        var content = BuildContent();
+        Grid.SetColumn(content, 1);
+        layout.Children.Add(content);
+
+        _downloadBar = BuildDownloadBar();
+        Grid.SetColumn(_downloadBar, 2);
+        layout.Children.Add(_downloadBar);
+
         root.Child = layout;
-
-        layout.Children.Add(BuildSidebar());
-        layout.Children.Add(BuildContent());
-
         Content = root;
 
-        Func<Control>[] builders =
-        [
-            BuildCatalogPanel,
-            BuildDownloadsPanel,
-            BuildTagsPanel,
-            BuildEqualizerPanel,
-            BuildAboutPanel,
-        ];
-        for (var i = 0; i < builders.Length; i++)
+        _pages[0] = BuildHomePage();
+        _pages[1] = BuildSearchPage();
+        _pages[2] = BuildChartsPage();
+        _pages[3] = BuildFavoritesPage();
+        _pages[4] = BuildAnalyzerPage();
+        _pages[5] = BuildSettingsPage();
+        _pages[6] = BuildAboutPage();
+
+        for (var i = 0; i < _pages.Length; i++)
         {
-            _panels[i] = builders[i]();
+            _pages[i].IsVisible = false;
+            _pageHost.Children.Add(_pages[i]);
         }
 
-        var host = _contentHost!;
-        for (var i = 0; i < _panels.Length; i++)
-        {
-            Grid.SetRow(_panels[i], 1);
-            host.Children.Add(_panels[i]);
-        }
-
-        // REPAIR (P3): anunciar los cambios de sección a lectores de pantalla.
-        AutomationProperties.SetLiveSetting(_sectionTitle, AutomationLiveSetting.Polite);
-
-        // REPAIR (P2): Ctrl+1..5 salta directo a cada sección.
-        KeyDown += (_, e) =>
-        {
-            if (!e.KeyModifiers.HasFlag(KeyModifiers.Control)) return;
-            var index = e.Key switch
-            {
-                Key.D1 => 0,
-                Key.D2 => 1,
-                Key.D3 => 2,
-                Key.D4 => 3,
-                Key.D5 => 4,
-                _ => -1,
-            };
-            if (index >= 0) ShowPanel(index);
-        };
-
-        ShowPanel(0);
-        RefreshCatalog();
-        SetStatus("Listo.");
-
-        // REPAIR (A4): cancelar cualquier procesamiento en curso al cerrar.
+        KeyDown += OnKeyDown;
         Closed += (_, _) => _processingCts?.Cancel();
+
+        ApplyTheme("dark");
+        ShowPanel(0, recordHistory: true);
+        RefreshQueue();
+        SetStatus("Listo.");
     }
 
-    private Control BuildSidebar()
+    // ---------------------------------------------------------------- helpers
+
+    private T Themed<T>(T control, Action<T, Palette> apply) where T : Control
     {
-        var header = new StackPanel { Spacing = 2, Margin = new Thickness(4, 4, 4, 24) };
-        header.Children.Add(new TextBlock
+        _themeTargets.Add(p => apply(control, p));
+        return control;
+    }
+
+    private TextBlock Ink(TextBlock text, Func<Palette, IBrush>? pick = null) =>
+        Themed(text, (c, p) => c.Foreground = (pick ?? (x => x.Foreground))(p));
+
+    private Border Bg(Border border, Func<Palette, IBrush> pick) => Themed(border, (c, p) => c.Background = pick(p));
+
+    private T BorderInk<T>(T control, Func<Palette, IBrush> pick) where T : TemplatedControl =>
+        Themed(control, (c, p) => c.BorderBrush = pick(p));
+
+    private Border BorderInk(Border border, Func<Palette, IBrush> pick) =>
+        Themed(border, (c, p) => c.BorderBrush = pick(p));
+
+    private T InkControl<T>(T control, Func<Palette, IBrush> pick) where T : TemplatedControl =>
+        Themed(control, (c, p) => c.Foreground = pick(p));
+
+    private static Path Glyph(string name, double size = 24) => new()
+    {
+        Data = StreamGeometry.Parse(Icons.Paths.TryGetValue(name, out var data) ? data : Icons.Paths["info"]),
+        Stretch = Stretch.Uniform,
+        Width = size,
+        Height = size,
+        HorizontalAlignment = HorizontalAlignment.Center,
+        VerticalAlignment = VerticalAlignment.Center
+    };
+
+    /// <summary>Colorea un icono vectorial (Path.Fill) según el tema.</summary>
+    private Path IconInk(Path path, Func<Palette, IBrush>? pick = null) =>
+        Themed(path, (c, p) => c.Fill = (pick ?? (x => x.Foreground))(p));
+
+    private static TextBlock H1(string text) => new() { Text = text, Classes = { "h1" } };
+
+    private static TextBlock H2(string text) => new() { Text = text, Classes = { "h2" } };
+
+    private static TextBlock H3(string text) => new() { Text = text, Classes = { "h3" } };
+
+    private static TextBlock Muted(string text) => new() { Text = text, Classes = { "subtitle" } };
+
+    private static string MmSs(int seconds) => $"{seconds / 60}:{seconds % 60:00}";
+
+    private Button AccentButton(string text)
+    {
+        var button = new Button { Content = text, Classes = { "accent" } };
+        Themed(button, (c, p) =>
         {
-            Text = "DeemixClone",
-            FontSize = 24,
-            FontWeight = FontWeight.Bold,
-            Foreground = new LinearGradientBrush
-            {
-                StartPoint = new RelativePoint(0, 0, RelativeUnit.Relative),
-                EndPoint = new RelativePoint(1, 0, RelativeUnit.Relative),
-                GradientStops =
-                {
-                    new GradientStop(Color.Parse("#00B4DB"), 0.0),
-                    new GradientStop(Color.Parse("#9E93F5"), 1.0),
-                },
-            },
+            c.Background = p.Primary;
+            c.Foreground = Brushes("#FFFFFF");
         });
-        header.Children.Add(new TextBlock { Text = $".NET {DotNetMajor} · Avalonia UI", Classes = { "subtitle" } });
-
-        var nav = new StackPanel { Spacing = 6 };
-        for (var i = 0; i < SectionNames.Length; i++)
-        {
-            var index = i;
-            // REPAIR (P2/P3): ToggleButton con mnemonic y estado marcado
-            // semántico (IsChecked), no solo color.
-            var button = new ToggleButton { Content = NavLabels[index], HorizontalAlignment = HorizontalAlignment.Stretch };
-            button.Classes.Add("nav");
-            button.Click += (_, _) => ShowPanel(index);
-            _navButtons[index] = button;
-            nav.Children.Add(button);
-        }
-
-        var footer = new TextBlock
-        {
-            Text = $"v{AppVersion} · Sin runtime que instalar",
-            Classes = { "subtitle" },
-            Margin = new Thickness(4, 16, 4, 0),
-            VerticalAlignment = VerticalAlignment.Bottom,
-        };
-
-        var sidebar = new DockPanel { Margin = new Thickness(0, 0, 20, 0) };
-        DockPanel.SetDock(footer, Dock.Bottom);
-        sidebar.Children.Add(footer);
-        sidebar.Children.Add(header);
-        sidebar.Children.Add(nav);
-        return sidebar;
-    }
-
-    private Control BuildContent()
-    {
-        var grid = new Grid { RowDefinitions = new RowDefinitions("Auto,*,Auto") };
-
-        _sectionTitle.Margin = new Thickness(0, 2, 0, 16);
-        Grid.SetRow(_sectionTitle, 0);
-        grid.Children.Add(_sectionTitle);
-
-        var statusCard = new Border
-        {
-            Background = new SolidColorBrush(Color.Parse("#14FFFFFF")),
-            BorderBrush = new SolidColorBrush(Color.Parse("#2EFFFFFF")),
-            BorderThickness = new Thickness(1),
-            CornerRadius = new CornerRadius(10),
-            Padding = new Thickness(12, 10),
-            Margin = new Thickness(0, 16, 0, 0),
-            Child = _status,
-        };
-        Grid.SetRow(statusCard, 2);
-        grid.Children.Add(statusCard);
-
-        var outer = new Border { Child = grid };
-        _contentHost = grid;
-        return outer;
-    }
-
-    private void ShowPanel(int index)
-    {
-        // REPAIR (P4): índice inválido no debe dejar la UI en blanco.
-        if ((uint)index >= (uint)SectionNames.Length) return;
-
-        var focusWasOnNav = false;
-        for (var i = 0; i < _panels.Length; i++)
-        {
-            if (_panels[i] is not null)
-            {
-                _panels[i].IsVisible = i == index;
-            }
-
-            if (_navButtons[i] is not null)
-            {
-                if (i == index)
-                {
-                    _navButtons[i].Classes.Add("selected");
-                }
-                else
-                {
-                    _navButtons[i].Classes.Remove("selected");
-                }
-
-                // REPAIR (P3): estado marcado semántico, no solo color.
-                if (_navButtons[i] is ToggleButton toggle)
-                {
-                    toggle.IsChecked = i == index;
-                }
-            }
-        }
-
-        _sectionTitle.Text = SectionNames[index];
-
-        // REPAIR (P2): si la activación fue por teclado (foco en la
-        // sidebar), mover el foco al primer control enfocable del panel.
-        try
-        {
-            var focused = FocusManager?.GetFocusedElement();
-            focusWasOnNav = _navButtons.Any(b => b is not null && ReferenceEquals(b, focused));
-        }
-        catch
-        {
-            focusWasOnNav = false;
-        }
-
-        if (focusWasOnNav)
-        {
-            FocusFirstInPanel(_panels[index]);
-        }
-    }
-
-    private static void FocusFirstInPanel(Control? root)
-    {
-        if (root is null) return;
-
-        if (root is (Button or TextBox or ListBox or Slider) && root.IsVisible)
-        {
-            root.Focus();
-            return;
-        }
-
-        if (root is Panel panel)
-        {
-            foreach (var child in panel.Children)
-            {
-                FocusFirstInPanel(child);
-            }
-        }
-        else if (root is ContentControl content && content.Content is Control childControl)
-        {
-            FocusFirstInPanel(childControl);
-        }
-        else if (root is ScrollViewer scrollViewer && scrollViewer.Content is Control scrolled)
-        {
-            FocusFirstInPanel(scrolled);
-        }
-    }
-
-    private static Button AccentButton(string text)
-    {
-        var button = new Button { Content = text, HorizontalAlignment = HorizontalAlignment.Stretch };
-        button.Classes.Add("accent");
         return button;
     }
 
-    private static TextBlock Label(string text) => new() { Text = text, Classes = { "subtitle" } };
-
-    private static Border Card(Control child) => new()
+    private Button FlatIconButton(string glyph, string tooltip, Action onClick, double size = 22)
     {
-        Background = new SolidColorBrush(Color.Parse("#14FFFFFF")),
-        BorderBrush = new SolidColorBrush(Color.Parse("#2EFFFFFF")),
-        BorderThickness = new Thickness(1),
-        CornerRadius = new CornerRadius(14),
-        Padding = new Thickness(16),
-        Child = child,
-    };
-
-    private Control BuildCatalogPanel()
-    {
-        _searchInput.Classes.Add("input");
-        _searchInput.KeyUp += (_, _) => RefreshCatalog();
-
-        var panel = new Grid
+        var icon = Glyph(glyph, size);
+        IconInk(icon);
+        var button = new Button
         {
-            RowDefinitions = new RowDefinitions("Auto,Auto,*"),
-            RowSpacing = 12,
+            Content = icon,
+            Background = Brushes("#00000000"),
+            BorderThickness = new Thickness(0),
+            Padding = new Thickness(4),
+            Margin = new Thickness(2)
         };
-        panel.Children.Add(Label("Búsqueda en el catálogo local"));
-        Grid.SetRow(_searchInput, 1);
-        panel.Children.Add(_searchInput);
-        var listCard = Card(_catalogList);
-        Grid.SetRow(listCard, 2);
-        panel.Children.Add(listCard);
-        return panel;
+        ToolTip.SetTip(button, tooltip);
+        AutomationProperties.SetName(button, tooltip);
+        button.Click += (_, _) => onClick();
+        return button;
     }
 
-    private Control BuildDownloadsPanel()
+    private Border Card(Control child)
     {
-        _linkInput.Classes.Add("input");
-
-        var addButton = AccentButton("Agregar enlace");
-        addButton.Click += (_, _) =>
-        {
-            // REPAIR (B4): no encolar entradas vacías; avisar duplicados.
-            if (string.IsNullOrWhiteSpace(_linkInput.Text))
-            {
-                SetStatus("Pega un enlace o una ruta de archivo local primero.");
-                return;
-            }
-
-            var parsed = LinkParser.Parse(_linkInput.Text);
-            var alreadyQueued = _queue.Items.Any(i =>
-                i.Link.OriginalUrl == parsed.OriginalUrl &&
-                (i.Status == DownloadStatus.Queued || i.Status == DownloadStatus.Downloading));
-            if (alreadyQueued)
-            {
-                SetStatus("Ese enlace ya está en la cola.");
-                return;
-            }
-
-            _queue.Enqueue(parsed);
-            RefreshQueue();
-            _linkInput.Text = string.Empty;
-            Log($"Enlace agregado: {parsed.Source}/{parsed.Type}");
-            if (parsed.Source == LinkSource.Unknown)
-            {
-                SetStatus("El enlace no fue reconocido; se agregó como desconocido.");
-            }
-        };
-
-        var processButton = AccentButton("Procesar siguiente");
-        processButton.Click += async (_, _) => await ProcessOneAsync();
-        _processButton = processButton;
-
-        var processAllButton = AccentButton("Procesar todas (multihilo)");
-        processAllButton.Click += async (_, _) => await ProcessAllAsync();
-        _processAllButton = processAllButton;
-
-        var note = new TextBlock
-        {
-            Text = "Multihilo con límite de 4 descargas simultáneas. En esta versión se procesan archivos locales; la descarga remota permanece documentada como brecha funcional.",
-            TextWrapping = TextWrapping.Wrap,
-            Classes = { "subtitle" },
-        };
-
-        var panel = new Grid
-        {
-            RowDefinitions = new RowDefinitions("Auto,Auto,Auto,Auto,Auto,Auto,Auto"),
-            RowSpacing = 12,
-        };
-        panel.Children.Add(Label("Enlace o ruta de archivo local"));
-        Grid.SetRow(_linkInput, 1);
-        panel.Children.Add(_linkInput);
-        Grid.SetRow(addButton, 2);
-        panel.Children.Add(addButton);
-        Grid.SetRow(processButton, 3);
-        panel.Children.Add(processButton);
-        Grid.SetRow(processAllButton, 4);
-        panel.Children.Add(processAllButton);
-        Grid.SetRow(note, 5);
-        panel.Children.Add(note);
-        var listCard = Card(_queueList);
-        // REPAIR (P7): lista con altura mínima útil también en ventanas bajas;
-        // el panel completo vive en un ScrollViewer.
-        listCard.MinHeight = 140;
-        _queueList.MaxHeight = 260;
-        Grid.SetRow(listCard, 6);
-        panel.Children.Add(listCard);
-        return new ScrollViewer { Content = panel };
+        var border = new Border { Child = child, Classes = { "card" } };
+        Bg(border, p => p.SecondaryBackground);
+        BorderInk(border, p => p.TableHighlight);
+        return border;
     }
 
-    private Control BuildTagsPanel()
+    // ---------------------------------------------------------------- sidebar
+
+    private Border BuildSidebar()
     {
-        _tagPath.Classes.Add("input");
-        _tagTitle.Classes.Add("input");
-        _tagArtist.Classes.Add("input");
-        _tagAlbum.Classes.Add("input");
+        var stack = new StackPanel { Spacing = 0 };
 
-        var browse = AccentButton("Seleccionar MP3…");
-        browse.Click += async (_, _) => await PickMp3Async();
-
-        var write = AccentButton("Escribir etiquetas ID3v1");
-        write.Click += async (_, _) =>
+        _logo.Text = "deemix";
+        _logo.FontSize = 30;
+        _logo.Margin = new Thickness(12, 20, 12, 24);
+        _logo.Foreground = new LinearGradientBrush
         {
-            try
+            StartPoint = new RelativePoint(0, 0, RelativeUnit.Relative),
+            EndPoint = new RelativePoint(1, 0, RelativeUnit.Relative),
+            GradientStops =
             {
-                var track = new Track("manual", _tagTitle.Text ?? string.Empty, _tagArtist.Text ?? string.Empty, _tagAlbum.Text ?? string.Empty, 0, string.Empty);
-                var path = _tagPath.Text ?? string.Empty;
-                // REPAIR (B4): la escritura no bloquea el hilo de UI.
-                await Task.Run(() => MetadataTagger.WriteId3v1(path, track));
-                Log("Etiquetas ID3v1 escritas correctamente.");
-            }
-            catch (Exception ex)
-            {
-                SetStatus($"Error al etiquetar: {ex.Message}");
+                new GradientStop(Color.Parse("#00B4DB"), 0),
+                new GradientStop(Color.Parse("#9E93F5"), 1)
             }
         };
+        stack.Children.Add(_logo);
 
-        var note = new TextBlock { Text = "Solo MP3/ID3v1. FLAC/Vorbis no implementado en esta versión.", Classes = { "subtitle" }, TextWrapping = TextWrapping.Wrap };
-
-        var panel = new StackPanel { Spacing = 12 };
-        panel.Children.Add(Label("Archivo MP3"));
-        panel.Children.Add(_tagPath);
-        panel.Children.Add(browse);
-        panel.Children.Add(Label("Título"));
-        panel.Children.Add(_tagTitle);
-        panel.Children.Add(Label("Artista"));
-        panel.Children.Add(_tagArtist);
-        panel.Children.Add(Label("Álbum"));
-        panel.Children.Add(_tagAlbum);
-        panel.Children.Add(write);
-        panel.Children.Add(note);
-        return new ScrollViewer { Content = Card(panel) };
-    }
-
-    private Control BuildEqualizerPanel()
-    {
-        var names = new[] { "Graves · 80 Hz", "Medios · 400 Hz", "Agudos · 8000 Hz" };
-        var panel = new StackPanel { Spacing = 16 };
-
-        for (var band = 0; band < 3; band++)
+        for (var i = 0; i < Sections.Length; i++)
         {
-            var index = band;
-            var label = new TextBlock { Text = $"{names[band]}: 0 dB" };
-            var slider = new Slider { Minimum = -12, Maximum = 12, Value = 0, TickFrequency = 1 };
-            slider.PropertyChanged += (_, e) =>
+            var index = i;
+            var icon = Glyph(Sections[i].Icon, 26);
+            var label = new TextBlock
             {
-                if (e.Property == Slider.ValueProperty)
-                {
-                    var gain = (float)slider.Value;
-                    _equalizer.SetGain(index, gain);
-                    _bandLabels[index].Text = $"{names[index]}: {gain:+0;-0;0} dB";
-                }
+                Text = Sections[i].Label,
+                VerticalAlignment = VerticalAlignment.Center,
+                FontSize = 15
             };
+            _navIcons[i] = icon;
+            _navLabels[i] = label;
 
-            _bandLabels[band] = label;
-            panel.Children.Add(label);
-            panel.Children.Add(slider);
-        }
-
-        panel.Children.Add(new TextBlock
-        {
-            Text = "Ecualizador peaking de 3 bandas del Core (biquad). La reproducción de audio no está integrada en esta versión.",
-            TextWrapping = TextWrapping.Wrap,
-            Classes = { "subtitle" },
-        });
-        return new ScrollViewer { Content = Card(panel) };
-    }
-
-    private Control BuildAboutPanel()
-    {
-        var panel = new StackPanel { Spacing = 8 };
-        panel.Children.Add(new TextBlock
-        {
-            TextWrapping = TextWrapping.Wrap,
-            Text = $"DeemixClone v{AppVersion} — .NET {DotNetMajor} / Avalonia UI (Windows + macOS)\n\n"
-                 + "Interfaz gráfica única multiplataforma con tema oscuro en paleta azul/morado y layout adaptable (sidebar + paneles con scroll). Distribuciones zero-dependency: binarios self-contained single-file con el runtime de .NET 11 embebido.\n\n"
-                 + "Incluye: catálogo local con búsqueda, cola de descargas multihilo, editor de etiquetas ID3v1 y ecualizador peaking de 3 bandas.\n\n"
-                 + "Brechas documentadas: descarga remota desde servicios de música, conversión FLAC/320 kbps, etiquetas Vorbis, reproducción MP3/FLAC, letras sincronizadas, gestión de cuentas, integración Gemini y vistas de álbumes/artistas/playlists.",
-        });
-        return new ScrollViewer { Content = Card(panel) };
-    }
-
-    private void SetProcessingButtonsEnabled(bool enabled)
-    {
-        // REPAIR (A1/A2/B4): sin esto, un doble click lanzaba procesamientos
-        // concurrentes sobre la misma cola.
-        if (_processButton is not null) _processButton.IsEnabled = enabled;
-        if (_processAllButton is not null) _processAllButton.IsEnabled = enabled;
-    }
-
-    private async Task ProcessOneAsync()
-    {
-        SetProcessingButtonsEnabled(false);
-        try
-        {
-            var item = await Task.Run(() => _queue.ProcessOne(link => LocalFileDownloader.Download(link, DataPaths.DownloadsDirectory)));
-            RefreshQueue();
-            Log($"Descarga {item.Status}: {item.LocalPath ?? item.Error}");
-        }
-        catch (InvalidOperationException ex)
-        {
-            SetStatus(ex.Message);
-        }
-        catch (Exception ex)
-        {
-            SetStatus($"Error de descarga: {ex.Message}");
-        }
-        finally
-        {
-            SetProcessingButtonsEnabled(true);
-        }
-    }
-
-    private async Task ProcessAllAsync()
-    {
-        SetProcessingButtonsEnabled(false);
-        _processingCts?.Cancel();
-        _processingCts = new CancellationTokenSource();
-        var token = _processingCts.Token;
-        try
-        {
-            SetStatus("Procesando descargas en paralelo (máx. 4 hilos)…");
-            // REPAIR (A4): copia asíncrona real con el token (sin Task.Run
-            // envolviendo la copia síncrona, que no era cancelable).
-            var results = await _queue.ProcessAsync(
-                link => LocalFileDownloader.DownloadAsync(link, DataPaths.DownloadsDirectory, token),
-                maxDegreeOfParallelism: 4,
-                cancellationToken: token);
-            RefreshQueue();
-            var failures = results.Count(r => r.Status == DownloadStatus.Failed);
-            Log(failures == 0
-                ? $"Procesadas {results.Count} descarga(s) sin errores."
-                : $"Procesadas {results.Count} descarga(s); {failures} con error. Revisa el detalle en la sección «Descargas».");
-        }
-        catch (OperationCanceledException)
-        {
-            RefreshQueue();
-            SetStatus("Procesamiento cancelado; los elementos no iniciados volvieron a la cola.");
-        }
-        catch (InvalidOperationException ex)
-        {
-            SetStatus(ex.Message);
-        }
-        catch (Exception ex)
-        {
-            SetStatus($"Error de descarga: {ex.Message}");
-        }
-        finally
-        {
-            SetProcessingButtonsEnabled(true);
-        }
-    }
-
-    private async Task PickMp3Async()
-    {
-        try
-        {
-            var files = await StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
+            var button = new ToggleButton
             {
-                AllowMultiple = false,
-                Title = "Seleccionar MP3",
-                FileTypeFilter = [new FilePickerFileType("MP3") { Patterns = ["*.mp3"] }],
+                Content = new StackPanel
+                {
+                    Orientation = Orientation.Horizontal,
+                    Spacing = 12,
+                    Children = { icon, label }
+                },
+                Height = 64,
+                HorizontalAlignment = HorizontalAlignment.Stretch,
+                HorizontalContentAlignment = HorizontalAlignment.Left,
+                Padding = new Thickness(16, 0),
+                CornerRadius = new CornerRadius(0),
+                BorderThickness = new Thickness(0),
+                Background = Brushes("#00000000")
+            };
+            AutomationProperties.SetName(button, Sections[i].Label);
+            button.Click += (_, _) => ShowPanel(index, recordHistory: true);
+            _navButtons[i] = button;
+
+            Themed(button, (c, p) =>
+            {
+                c.Background = _currentIndex == index ? p.MainBackground : Brushes("#00000000");
+                c.Foreground = p.Foreground;
             });
-            if (files.Count > 0)
+            Themed(icon, (c, p) => c.Fill = _currentIndex == index ? p.Primary : p.Foreground);
+            Ink(label);
+
+            stack.Children.Add(button);
+        }
+
+        // Selector de tema (equivalente a #theme_selector del Electron).
+        var themeRow = new StackPanel
+        {
+            Orientation = Orientation.Horizontal,
+            Spacing = 12,
+            Margin = new Thickness(16, 20, 16, 0)
+        };
+        var brush = Glyph("brush", 24);
+        IconInk(brush);
+        themeRow.Children.Add(brush);
+
+        var togglers = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 14, VerticalAlignment = VerticalAlignment.Center };
+        foreach (var theme in Themes)
+        {
+            var color = theme switch
             {
-                _tagPath.Text = files[0].Path.LocalPath;
+                "light" => "#FFFFFF",
+                "purple" => "#460EAF",
+                _ => "#141414"
+            };
+            var button = new Button
+            {
+                Width = 24,
+                Height = 24,
+                CornerRadius = new CornerRadius(12),
+                Background = Brushes(color),
+                BorderThickness = new Thickness(1),
+                Padding = new Thickness(0)
+            };
+            ToolTip.SetTip(button, theme);
+            AutomationProperties.SetName(button, $"Tema {theme}");
+            BorderInk(button, p => p.TableHighlight);
+            button.Click += (_, _) => ApplyTheme(theme);
+            _themeButtons.Add((button, theme));
+            togglers.Children.Add(button);
+        }
+        themeRow.Children.Add(togglers);
+        stack.Children.Add(themeRow);
+
+        var sidebar = new Border
+        {
+            Child = new ScrollViewer { Content = stack },
+            Width = 224
+        };
+        Bg(sidebar, p => p.PanelsBackground);
+        return sidebar;
+    }
+
+    private void ApplyTheme(string name)
+    {
+        if (!Palettes.TryGetValue(name, out var palette)) return;
+        _themeName = name;
+        _palette = palette;
+
+        if (Application.Current is { } app)
+        {
+            app.RequestedThemeVariant = name == "light" ? ThemeVariant.Light : ThemeVariant.Dark;
+        }
+
+        foreach (var apply in _themeTargets) apply(palette);
+        foreach (var (button, theme) in _themeButtons)
+        {
+            button.BorderThickness = theme == name ? new Thickness(3) : new Thickness(1);
+        }
+    }
+
+    private void ApplySlimSidebar(bool slim)
+    {
+        _slimSidebar = slim;
+        _sidebar.Width = slim ? 64 : 224;
+        _logo.FontSize = slim ? 15 : 30;
+        for (var i = 0; i < _navLabels.Length; i++)
+        {
+            _navLabels[i].IsVisible = !slim;
+            _navButtons[i].Padding = slim ? new Thickness(18, 0) : new Thickness(16, 0);
+        }
+        _slimCheckbox.IsChecked = slim;
+    }
+
+    // ------------------------------------------------------------- search bar
+
+    private Control BuildSearchBar()
+    {
+        var icon = Glyph("search", 24);
+        IconInk(icon);
+
+        _searchInput.PlaceholderText = "Buscar o pega un enlace…";
+        _searchInput.BorderThickness = new Thickness(0);
+        _searchInput.Background = Brushes("#00000000");
+        _searchInput.FontSize = 17;
+        _searchInput.VerticalContentAlignment = VerticalAlignment.Center;
+        InkControl(_searchInput, p => p.Foreground);
+        _searchInput.KeyUp += (_, e) =>
+        {
+            if (e.Key == Key.Enter) OnGlobalSearch();
+        };
+
+        var grid = new Grid { ColumnDefinitions = new ColumnDefinitions("Auto,*") };
+        grid.Children.Add(icon);
+        Grid.SetColumn(_searchInput, 1);
+        grid.Children.Add(_searchInput);
+
+        var bar = new Border
+        {
+            Child = grid,
+            Height = 45,
+            CornerRadius = new CornerRadius(15),
+            Padding = new Thickness(16, 0),
+            Margin = new Thickness(0, 10, 0, 20)
+        };
+        Bg(bar, p => p.SecondaryBackground);
+        return bar;
+    }
+
+    private void OnGlobalSearch()
+    {
+        var term = _searchInput.Text?.Trim() ?? "";
+        if (term.Length == 0) return;
+
+        if (_currentIndex == 4)
+        {
+            AnalyzeLink(term);
+            return;
+        }
+
+        _searchTerm = term;
+        _catalogSearch.Text = term;
+        ShowPanel(1, recordHistory: true);
+        RenderSearchResults();
+    }
+
+    // ----------------------------------------------------------------- layout
+
+    private Control BuildContent()
+    {
+        var grid = new Grid { RowDefinitions = new RowDefinitions("Auto,*,Auto"), Margin = new Thickness(10, 0, 10, 0) };
+
+        var searchBar = BuildSearchBar();
+        grid.Children.Add(searchBar);
+
+        _pageHost = new Grid();
+        _pageScroll = new ScrollViewer { Content = _pageHost, Padding = new Thickness(0, 0, 10, 16) };
+        Grid.SetRow(_pageScroll, 1);
+        grid.Children.Add(_pageScroll);
+
+        _status.Margin = new Thickness(2, 6, 2, 6);
+        Ink(_status, p => p.Muted);
+        Grid.SetRow(_status, 2);
+        grid.Children.Add(_status);
+
+        return grid;
+    }
+
+    private void ShowPanel(int index, bool recordHistory)
+    {
+        if ((uint)index >= (uint)_pages.Length || _pages[index] is null) return;
+
+        _currentIndex = index;
+        for (var i = 0; i < _pages.Length; i++)
+        {
+            if (_pages[i] is not null) _pages[i].IsVisible = i == index;
+            _navButtons[i].IsChecked = i == index;
+        }
+
+        foreach (var apply in _themeTargets) apply(_palette);
+        _pageScroll.Offset = new Vector(0, 0);
+
+        if (recordHistory)
+        {
+            if (_historyIndex < _history.Count - 1)
+            {
+                _history.RemoveRange(_historyIndex + 1, _history.Count - _historyIndex - 1);
+            }
+            if (_history.Count == 0 || _history[^1] != index)
+            {
+                _history.Add(index);
+            }
+            _historyIndex = _history.Count - 1;
+        }
+    }
+
+    private void NavigateHistory(int delta)
+    {
+        var next = _historyIndex + delta;
+        if (next < 0 || next >= _history.Count) return;
+        _historyIndex = next;
+        ShowPanel(_history[next], recordHistory: false);
+    }
+
+    private void OnKeyDown(object? sender, KeyEventArgs e)
+    {
+        if (e.KeyModifiers.HasFlag(KeyModifiers.Control))
+        {
+            if (e.Key == Key.F)
+            {
+                _searchInput.Focus();
+                e.Handled = true;
+            }
+            else if (e.Key == Key.B)
+            {
+                ToggleDownloadBar();
+                e.Handled = true;
+            }
+            else if (e.Key is >= Key.D1 and <= Key.D7)
+            {
+                ShowPanel((int)(e.Key - Key.D1), recordHistory: true);
+                e.Handled = true;
             }
         }
-        catch (Exception ex)
+        else if (e.KeyModifiers.HasFlag(KeyModifiers.Alt))
         {
-            SetStatus($"No se pudo abrir el selector de archivos: {ex.Message}");
+            if (e.Key == Key.Left) NavigateHistory(-1);
+            if (e.Key == Key.Right) NavigateHistory(1);
         }
     }
 
-    private void RefreshCatalog()
-    {
-        _catalogList.ItemsSource = LocalCatalog.Search(_searchInput.Text)
-            .Select(t => $"{t.Title} — {t.Artist} · {t.Album} ({t.DurationSeconds}s)")
-            .ToArray();
-    }
-
-    private void RefreshQueue()
-    {
-        _queueList.ItemsSource = _queue.Items
-            .Select(i =>
-            {
-                var detail = i.LocalPath is not null
-                    ? Path.GetFileName(i.LocalPath)
-                    : i.Error ?? i.Link.OriginalUrl;
-                return $"{i.Status,-11} {i.Link.Source}/{i.Link.Type}  {detail}";
-            })
-            .ToArray();
-    }
+    private void SetStatus(string message) => _status.Text = message;
 
     private void Log(string message)
     {
@@ -624,5 +564,143 @@ public class MainWindow : Window
         }
     }
 
-    private void SetStatus(string message) => _status.Text = message;
+    // ---------------------------------------------------------- download bar
+
+    private Border BuildDownloadBar()
+    {
+        // Contenido expandido.
+        _downloadBarBody = new StackPanel { Spacing = 10 };
+
+        var iconsRow = new StackPanel
+        {
+            Orientation = Orientation.Horizontal,
+            HorizontalAlignment = HorizontalAlignment.Right,
+            Spacing = 2
+        };
+        iconsRow.Children.Add(FlatIconButton("folder_open", "Abrir carpeta de descargas", OpenDownloadsFolder));
+        iconsRow.Children.Add(FlatIconButton("clear_all", "Limpiar descargas terminadas", OnCleanQueue));
+        iconsRow.Children.Add(FlatIconButton("delete_sweep", "Cancelar todas las descargas", OnCancelQueue));
+        _downloadBarBody.Children.Add(iconsRow);
+
+        _linkInput.PlaceholderText = "Enlace de Deezer/Spotify o ruta local";
+        _linkInput.Classes.Add("input");
+        _linkInput.KeyUp += (_, e) =>
+        {
+            if (e.Key == Key.Enter) AddLinkToQueue();
+        };
+        InkControl(_linkInput, p => p.Foreground);
+        Themed(_linkInput, (c, p) => c.Background = p.SecondaryBackground);
+        _downloadBarBody.Children.Add(_linkInput);
+
+        var addButton = AccentButton("Agregar enlace");
+        addButton.Click += (_, _) => AddLinkToQueue();
+        _downloadBarBody.Children.Add(addButton);
+
+        _downloadBarBody.Children.Add(_queueCountLabel);
+        Ink(_queueCountLabel, p => p.Muted);
+        _downloadBarBody.Children.Add(new ScrollViewer { Content = _queueItemsHost, Height = 320 });
+
+        var processRow = new Grid { ColumnDefinitions = new ColumnDefinitions("*,*") };
+        _processButton = AccentButton("Procesar siguiente");
+        _processButton.Margin = new Thickness(0, 0, 4, 0);
+        _processButton.Click += async (_, _) => await ProcessOneAsync();
+        _processAllButton = AccentButton("Procesar todas");
+        _processAllButton.Margin = new Thickness(4, 0, 0, 0);
+        _processAllButton.Click += async (_, _) => await ProcessAllAsync();
+        processRow.Children.Add(_processButton);
+        Grid.SetColumn(_processAllButton, 1);
+        processRow.Children.Add(_processAllButton);
+        _downloadBarBody.Children.Add(processRow);
+
+        // Contenido colapsado (equivalente a tab-hidden del Electron).
+        _downloadBarCollapsed = new StackPanel
+        {
+            IsVisible = false,
+            Spacing = 10,
+            VerticalAlignment = VerticalAlignment.Top
+        };
+        var rotated = new TextBlock
+        {
+            Text = "descargas",
+            FontSize = 14,
+            HorizontalAlignment = HorizontalAlignment.Center
+        };
+        Ink(rotated);
+        _downloadBarCollapsed.Children.Add(new LayoutTransformControl
+        {
+            LayoutTransform = new RotateTransform(90),
+            Child = rotated,
+            Margin = new Thickness(0, 12, 0, 0)
+        });
+
+        // Cabecera con el botón de plegado y asa de redimensionado.
+        _downloadToggle = new Button
+        {
+            Content = Glyph("chevron_right", 24),
+            Background = Brushes("#00000000"),
+            BorderThickness = new Thickness(0),
+            Padding = new Thickness(6),
+            HorizontalAlignment = HorizontalAlignment.Left
+        };
+        InkControl(_downloadToggle, p => p.Foreground);
+        _downloadToggle.Click += (_, _) => ToggleDownloadBar();
+
+        var header = new DockPanel { LastChildFill = false };
+        header.Children.Add(_downloadToggle);
+
+        var body = new DockPanel { Margin = new Thickness(8, 0, 8, 10) };
+        DockPanel.SetDock(header, Dock.Top);
+        body.Children.Add(header);
+        body.Children.Add(new ScrollViewer { Content = _downloadBarBody, Margin = new Thickness(0, 0, 0, 0) });
+        body.Children.Add(_downloadBarCollapsed);
+
+        var panel = new Border
+        {
+            Child = body,
+            Width = 300
+        };
+        Bg(panel, p => p.PanelsBackground);
+        return panel;
+    }
+
+    private void ToggleDownloadBar()
+    {
+        _downloadBarExpanded = !_downloadBarExpanded;
+        _downloadBar.Width = _downloadBarExpanded ? 300 : 40;
+        _downloadBarBody.IsVisible = _downloadBarExpanded;
+        _downloadBarCollapsed.IsVisible = !_downloadBarExpanded;
+        if (_downloadToggle.Content is Path icon)
+        {
+            icon.Data = StreamGeometry.Parse(_downloadBarExpanded ? Icons.Paths["chevron_right"] : Icons.Paths["chevron_left"]);
+        }
+    }
+
+    private void AddLinkToQueue()
+    {
+        var text = _linkInput.Text?.Trim() ?? "";
+        if (text.Length == 0)
+        {
+            SetStatus("Pega un enlace o una ruta de archivo local primero.");
+            return;
+        }
+
+        var parsed = LinkParser.Parse(text);
+        var alreadyQueued = _queue.Items.Any(i =>
+            i.Link.OriginalUrl == parsed.OriginalUrl &&
+            (i.Status == DownloadStatus.Queued || i.Status == DownloadStatus.Downloading));
+        if (alreadyQueued)
+        {
+            SetStatus("Ese enlace ya está en la cola.");
+            return;
+        }
+
+        _queue.Enqueue(parsed);
+        _linkInput.Text = string.Empty;
+        RefreshQueue();
+        Log($"Enlace agregado: {parsed.Source}/{parsed.Type}");
+        if (parsed.Source == LinkSource.Unknown)
+        {
+            SetStatus("El enlace no fue reconocido; se agregó como desconocido.");
+        }
+    }
 }

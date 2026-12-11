@@ -1,10 +1,14 @@
-# DeemixClone v1.2.4 — Notas de lanzamiento
+# DeemixClone v1.3.0 — Notas de lanzamiento
 
 **Fecha:** 2026-12-09
 **Target:** `net11.0` (Core + UI Avalonia multiplataforma) · **C# 15** · SDK 11.0.101
 **Instalador:** Inno Setup 7.1.1 x64 (SHA256 verificado `8a5a6711c3766a6e5fb74f280ba0e3551e719ce94538d901fdbd1f8f9920b3f0`)
 
 ## Qué incluye
+
+- **Réplica de la GUI Electron en Avalonia (v1.3.0):** sidebar de 7 secciones con iconos Material vectoriales, 3 temas idénticos al webui (dark/light/purple), buscador superior, barra derecha de descargas plegable y páginas Home/Search/Charts/Favorites/Link Analyzer/Settings/About.
+
+- **Avalonia 12.2.1 (v1.2.5):** actualización del framework de UI desde 11.3.0, verificada con 0 advertencias, 74/74 pruebas y arranque real en macOS.
 
 - **Sidebar Avalonia reparada (v1.2.4):** hover que no pisa el activo, mnemonics y Ctrl+1…5, foco al panel, estado seleccionado semántico y Descargas usable en ventanas bajas.
 
@@ -27,11 +31,11 @@
 
 | Archivo | Descripción |
 |---|---|
-| `DeemixClone_v1.2.4_NET11_DEBUG.zip` | Build Debug con PDB portable |
-| `DeemixClone_v1.2.4_NET11_PORTABLE_ZERO_DEPENDENCIES.zip` | Portable Windows x64 |
-| `DeemixClone_v1.2.4_NET11_PORTABLE_ARM64_ZERO_DEPENDENCIES.zip` | Portable Windows ARM64 |
-| `DeemixClone_v1.2.4_NET11_SETUP_ZERO_DEPENDENCIES.exe` | Instalador Inno Setup 7.1.1 x64 |
-| `DeemixClone_v1.2.4_NET11_MACOS_UNIVERSAL_ZERO_DEPENDENCIES.zip` | macOS universal (x86_64 + arm64), single-file |
+| `DeemixClone_v1.3.0_NET11_DEBUG.zip` | Build Debug con PDB portable |
+| `DeemixClone_v1.3.0_NET11_PORTABLE_ZERO_DEPENDENCIES.zip` | Portable Windows x64 |
+| `DeemixClone_v1.3.0_NET11_PORTABLE_ARM64_ZERO_DEPENDENCIES.zip` | Portable Windows ARM64 |
+| `DeemixClone_v1.3.0_NET11_SETUP_ZERO_DEPENDENCIES.exe` | Instalador Inno Setup 7.1.1 x64 |
+| `DeemixClone_v1.3.0_NET11_MACOS_UNIVERSAL_ZERO_DEPENDENCIES.zip` | macOS universal (x86_64 + arm64), single-file |
 | `checksums_sha256.txt` | SHA256 de los artefactos Windows |
 | `checksums_macos_sha256.txt` | SHA256 del artefacto macOS |
 

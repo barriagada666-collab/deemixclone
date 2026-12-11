@@ -2,6 +2,27 @@
 
 Formato: [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). Versiones: [Semantic Versioning](https://semver.org/lang/es/).
 
+## [1.3.0] - 2026-12-10
+
+### Added
+
+- Réplica en Avalonia de la GUI de Electron (`deemix-gui`):
+  - Sidebar de navegación con las mismas 7 secciones (Inicio, Buscar, Charts, Favoritos, Analizar Enlaces, Ajustes, Acerca De), iconos Material Icons vectoriales extraídos del TTF original (sin dependencia de fuente), selector de 3 temas y modo delgado.
+  - Buscador superior tipo `TheSearchBar` con Enter (busca o analiza enlaces según la página activa) y atajos Ctrl+F, Ctrl+B, Ctrl+1…7 y Alt+←/→.
+  - Barra lateral derecha de descargas equivalente a `TheDownloadBar`: cola con estados, entrada de enlace, procesar siguiente/todas, abrir carpeta, limpiar y cancelar.
+  - Páginas equivalentes a las del webui: Home (bienvenida + grids de playlists/álbumes), Search con pestañas Todo/Pistas/Álbumes/Artistas/Listas, Charts, Favorites con pestañas, Link Analyzer funcional con `LinkParser` (tabla tipo/ID/origen/archivo local), Settings (apariencia, ruta de descarga, descargas, etiquetas ID3v1, ecualizador, Spotify) y About (estado de red, versiones, enlaces, licencia).
+  - Temas dark/light/purple con los valores HSL exactos de `webui/src/styles/css/base.css`.
+
+### Changed
+
+- UI reescrita en `MainWindow.axaml.cs` (shell) y `MainWindow.Pages.cs` (páginas), con paleta aplicada dinámicamente.
+
+## [1.2.5] - 2026-12-10
+
+### Changed
+
+- Avalonia 11.3.0 → 12.2.1 (Avalonia.Desktop, Avalonia.Skia, Avalonia.Themes.Fluent). Compilación Release con `-warnaserror` sin advertencias, 74/74 pruebas y app macOS universal verificada en ejecución.
+
 ## [1.2.4] - 2026-12-09
 
 ### Fixed

@@ -92,7 +92,7 @@ export default {
 			if (this.open && event.key === 'Escape') this.closeModal()
 		},
 		handleAnimationEnd(event) {
-			if (event.animationName === 'fadeOut') {
+			if (event.animationName === 'modalFadeOut') {
 				this.clearCloseTimer()
 				this.open = false
 			}
@@ -138,5 +138,26 @@ export default {
 .smallmodal-content button {
 	width: 100%;
 	margin-bottom: 8px;
+}
+
+/* Local fade animation (animate.css was never imported, so the
+   `animated fadeIn/fadeOut` classes did nothing). */
+.animated {
+	animation-duration: 0.3s;
+	animation-fill-mode: both;
+}
+.fadeIn {
+	animation-name: modalFadeIn;
+}
+.fadeOut {
+	animation-name: modalFadeOut;
+}
+@keyframes modalFadeIn {
+	from { opacity: 0; }
+	to { opacity: 1; }
+}
+@keyframes modalFadeOut {
+	from { opacity: 1; }
+	to { opacity: 0; }
 }
 </style>

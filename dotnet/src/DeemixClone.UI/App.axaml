@@ -2,98 +2,61 @@
              x:Class="DeemixClone.UI.App"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              RequestedThemeVariant="Dark">
-  <Application.Resources>
-    <!-- Paleta azul / morado DeemixClone -->
-    <Color x:Key="AccentBlue">#00B4DB</Color>
-    <Color x:Key="AccentPurple">#6C5CE7</Color>
-    <Color x:Key="AccentPurpleDark">#483BB8</Color>
-    <SolidColorBrush x:Key="AccentBrush" Color="#6C5CE7" />
-    <SolidColorBrush x:Key="AccentBlueBrush" Color="#00B4DB" />
-    <SolidColorBrush x:Key="CardBrush" Color="#14FFFFFF" />
-    <SolidColorBrush x:Key="CardBorderBrush" Color="#2EFFFFFF" />
-    <SolidColorBrush x:Key="InputBrush" Color="#FF1E1B3A" />
-    <SolidColorBrush x:Key="TextPrimaryBrush" Color="#FFF5F3FF" />
-    <SolidColorBrush x:Key="TextSecondaryBrush" Color="#FFB8B2D9" />
-    <Color x:Key="SystemAccentColor">#6C5CE7</Color>
-    <Color x:Key="SystemAccentColorDark1">#5A4BD1</Color>
-    <Color x:Key="SystemAccentColorDark2">#483BB8</Color>
-    <Color x:Key="SystemAccentColorDark3">#372D96</Color>
-    <Color x:Key="SystemAccentColorLight1">#8577F0</Color>
-    <Color x:Key="SystemAccentColorLight2">#9E93F5</Color>
-    <Color x:Key="SystemAccentColorLight3">#B7AEFA</Color>
-  </Application.Resources>
   <Application.Styles>
     <FluentTheme />
+
+    <!-- Tipografía y espaciado; los colores los aplica MainWindow según el tema
+         (equivale a las variables CSS del webui de Electron). -->
+    <Style Selector="TextBlock.h1">
+      <Setter Property="FontSize" Value="34" />
+      <Setter Property="FontWeight" Value="Bold" />
+      <Setter Property="Margin" Value="0,0,0,16" />
+    </Style>
+    <Style Selector="TextBlock.h2">
+      <Setter Property="FontSize" Value="22" />
+      <Setter Property="FontWeight" Value="Bold" />
+      <Setter Property="Margin" Value="0,16,0,10" />
+    </Style>
+    <Style Selector="TextBlock.h3">
+      <Setter Property="FontSize" Value="17" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+      <Setter Property="Margin" Value="0,8,0,8" />
+    </Style>
+    <Style Selector="TextBlock.subtitle">
+      <Setter Property="Opacity" Value="0.7" />
+      <Setter Property="FontSize" Value="13" />
+    </Style>
+    <Style Selector="TextBlock.secondary">
+      <Setter Property="Opacity" Value="0.7" />
+    </Style>
+    <Style Selector="TextBlock.icon">
+      <Setter Property="VerticalAlignment" Value="Center" />
+      <Setter Property="HorizontalAlignment" Value="Center" />
+    </Style>
+
+    <Style Selector="TextBox.input">
+      <Setter Property="CornerRadius" Value="8" />
+      <Setter Property="Padding" Value="10,8" />
+      <Setter Property="MinHeight" Value="36" />
+    </Style>
     <Style Selector="Button.accent">
-      <Setter Property="Background" Value="{StaticResource AccentBrush}" />
-      <Setter Property="Foreground" Value="White" />
       <Setter Property="CornerRadius" Value="8" />
       <Setter Property="Padding" Value="16,8" />
       <Setter Property="FontWeight" Value="SemiBold" />
       <Setter Property="HorizontalContentAlignment" Value="Center" />
     </Style>
-    <Style Selector="Button.accent:pointerover">
-      <Setter Property="Background" Value="{StaticResource AccentBlueBrush}" />
-    </Style>
-    <Style Selector="Button.nav">
-      <Setter Property="Background" Value="Transparent" />
-      <Setter Property="Foreground" Value="{StaticResource TextSecondaryBrush}" />
-      <Setter Property="CornerRadius" Value="10" />
-      <Setter Property="Padding" Value="14,10" />
-      <Setter Property="FontWeight" Value="SemiBold" />
-      <Setter Property="HorizontalContentAlignment" Value="Left" />
-    </Style>
-    <Style Selector="Button.nav:pointerover">
-      <Setter Property="Background" Value="{StaticResource CardBrush}" />
-      <Setter Property="Foreground" Value="{StaticResource TextPrimaryBrush}" />
-    </Style>
-    <Style Selector="Button.nav.selected">
-      <Setter Property="Background" Value="{StaticResource AccentBrush}" />
-      <Setter Property="Foreground" Value="White" />
-    </Style>
-    <!-- REPAIR (sidebar P1): Fluent paints hover/pressed on the template
-         ContentPresenter, above the Button's own Background. Without these
-         presenter-level setters the hover erased the selected accent. -->
-    <Style Selector="Button.nav.selected:pointerover /template/ ContentPresenter">
-      <Setter Property="Background" Value="{StaticResource AccentBrush}" />
-      <Setter Property="Foreground" Value="White" />
-    </Style>
-    <Style Selector="Button.nav.selected:pressed /template/ ContentPresenter">
-      <Setter Property="Background" Value="{StaticResource AccentPurpleDark}" />
-      <Setter Property="Foreground" Value="White" />
-    </Style>
-    <Style Selector="Button.accent:pointerover /template/ ContentPresenter">
-      <Setter Property="Background" Value="{StaticResource AccentBlueBrush}" />
-      <Setter Property="Foreground" Value="White" />
-    </Style>
-    <Style Selector="TextBox.input">
-      <Setter Property="Background" Value="{StaticResource InputBrush}" />
-      <Setter Property="BorderBrush" Value="{StaticResource CardBorderBrush}" />
-      <Setter Property="CornerRadius" Value="8" />
-      <Setter Property="Padding" Value="10,8" />
-      <Setter Property="Foreground" Value="{StaticResource TextPrimaryBrush}" />
-    </Style>
-    <Style Selector="ListBox">
-      <Setter Property="Background" Value="{StaticResource CardBrush}" />
-      <Setter Property="BorderBrush" Value="{StaticResource CardBorderBrush}" />
+    <Style Selector="Border.card">
+      <Setter Property="CornerRadius" Value="12" />
+      <Setter Property="Padding" Value="16" />
       <Setter Property="BorderThickness" Value="1" />
-      <Setter Property="CornerRadius" Value="10" />
     </Style>
-    <Style Selector="ListBoxItem:selected">
-      <Setter Property="Background" Value="{StaticResource AccentBrush}" />
-      <Setter Property="Foreground" Value="White" />
+    <Style Selector="ProgressBar">
+      <Setter Property="Height" Value="4" />
+      <Setter Property="MinWidth" Value="60" />
     </Style>
-    <Style Selector="Slider">
-      <Setter Property="Foreground" Value="{StaticResource AccentBlueBrush}" />
-    </Style>
-    <Style Selector="TextBlock.title">
-      <Setter Property="FontSize" Value="26" />
-      <Setter Property="FontWeight" Value="Bold" />
-      <Setter Property="Foreground" Value="{StaticResource TextPrimaryBrush}" />
-    </Style>
-    <Style Selector="TextBlock.subtitle">
-      <Setter Property="FontSize" Value="13" />
-      <Setter Property="Foreground" Value="{StaticResource TextSecondaryBrush}" />
+    <Style Selector="Expander">
+      <Setter Property="Margin" Value="0,0,0,4" />
+      <Setter Property="HorizontalAlignment" Value="Stretch" />
     </Style>
   </Application.Styles>
 </Application>

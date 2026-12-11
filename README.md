@@ -4,15 +4,15 @@ An electron app that wraps deemix-webui and lets you use the deemix-js library.
 > **This GitHub repository is the home of the complete GUI.** (Canonical
 > development also lives on GitLab at
 > [barriagada666/deemix-gui](https://gitlab.com/barriagada666/deemix-gui);
-> this copy is kept in sync.) The former .NET 11 / Avalonia rewrite of this
-> same project is preserved intact under [`dotnet/`](dotnet/README.md) and
-> keeps its own CI (`net11.yml`) and `v1.*` releases; the GUI (Electron)
-> lives at the repository root with `v2026.*` releases. The webui is
-> vendored under `webui/` (no git submodule needed any more).
+> this copy is kept in sync.) The .NET 11 / Avalonia replica of the GUI is
+> under [`dotnet/`](dotnet/README.md), with its own CI (`net11.yml`) and
+> `v1.*` releases; the Electron GUI lives at the repository root with
+> `v2026.*` releases. The webui is vendored under `webui/` (no git
+> submodule needed any more).
 
-Modernized (2026): Electron 39, Node 22, TypeScript 5.9, Express 4.22,
-Vue 2.7 (latest Vue 2 release, with native Composition API), Rollup 2.79 +
-esbuild 0.25, Jest 29, ESLint 8. See [AUDIT.md](AUDIT.md) for the full
+Modernized (2026): Electron 45, Node 22, TypeScript 5.9, Express 4.22,
+Vue 2.7 (latest Vue 2 release, with native Composition API), Rollup 2.80 +
+esbuild 0.28, Jest 30, ESLint 8. See [AUDIT.md](AUDIT.md) for the full
 audit (bugs fixed, security fixes, dependency upgrades and verification),
 and [CHANGELOG.md](CHANGELOG.md) / [RELEASE_NOTES.md](RELEASE_NOTES.md) /
 [INSTALLATION.md](INSTALLATION.md) / [BUILD.md](BUILD.md) /

@@ -4,10 +4,10 @@ Automated suites (all run offline by default; tests are isolated in a
 temporary `DEEMIX_DATA_DIR`, your real queue/settings are never touched):
 
 ```sh
-yarn --cwd server test        # Jest 29 · 7 suites · 26 tests pass, 7 skipped
+yarn --cwd server test        # Jest 30 · 7 suites · 27 tests pass, 7 skipped
 yarn --cwd server tsc-check   # strict TypeScript: 0 errors
 yarn --cwd server lint        # ESLint 8 (errors: 0)
-yarn --cwd webui test         # Jest 29 · 4 suites · 10 tests pass
+yarn --cwd webui test         # Jest 30 · 4 suites · 13 tests pass
 yarn --cwd webui lint         # ESLint 8 · errors: 0 (style warnings only)
 node --check index.js && node --check preload.js
 ```

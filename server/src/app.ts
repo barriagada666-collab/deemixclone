@@ -1,6 +1,6 @@
 import fs from 'fs'
 import { sep } from 'path'
-import { v4 as uuidv4 } from 'uuid'
+import { randomUUID } from 'crypto'
 // @ts-expect-error
 import deemix from 'deemix'
 import { Settings, Listener } from './types'
@@ -266,7 +266,7 @@ export class DeemixApp {
 		let downloadObjs: any[] = []
 		const downloadErrors: any[] = []
 		let link: string = ''
-		const requestUUID = uuidv4()
+		const requestUUID = randomUUID()
 
 		if (url.length > 1) {
 			this.listener.send('startGeneratingItems', { uuid: requestUUID, total: url.length })
