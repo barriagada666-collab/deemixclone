@@ -30,7 +30,7 @@
     "check": "node --check index.js && node --check preload.js"
   },
   "devDependencies": {
-    "electron": "^39.8.10",
+    "electron": "^45.7.0",
     "electron-builder": "^26.18.0",
     "@yao-pkg/pkg": "^6.26.3"
   },

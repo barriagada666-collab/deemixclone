@@ -1,9 +1,9 @@
 # deemix-gui
 An electron app that wraps deemix-webui and lets you use the deemix-js library.
 
-Modernized (2026): Electron 39, Node 22, TypeScript 5.9, Express 4.22,
-Vue 2.7 (latest Vue 2 release, with native Composition API), Rollup 2.79 +
-esbuild 0.25, Jest 29, ESLint 8. See [AUDIT.md](AUDIT.md) for the full
+Modernized (2026): Electron 45, Node 22, TypeScript 5.9, Express 4.22,
+Vue 2.7 (latest Vue 2 release, with native Composition API), Rollup 2.80 +
+esbuild 0.28, Jest 30, ESLint 8. See [AUDIT.md](AUDIT.md) for the full
 audit (bugs fixed, security fixes, dependency upgrades and verification),
 and [CHANGELOG.md](CHANGELOG.md) / [RELEASE_NOTES.md](RELEASE_NOTES.md) /
 [INSTALLATION.md](INSTALLATION.md) / [BUILD.md](BUILD.md) /
