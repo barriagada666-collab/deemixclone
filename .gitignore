@@ -73,3 +73,6 @@ dev.sh
 dist/*
 server-dist/*
 release/
+
+# macOS
+.DS_Store
