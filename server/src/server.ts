@@ -74,7 +74,22 @@ export class DeemixServer {
 		if (this.isSingleUser) loadLoginCredentials()
 	}
 
+	private static processHandlersRegistered = false
+
+	/** Captura centralizada de errores del proceso (no termina la app). */
+	private static registerProcessHandlers() {
+		if (DeemixServer.processHandlersRegistered) return
+		DeemixServer.processHandlersRegistered = true
+		process.on('uncaughtException', (error: any) => {
+			logger.error(`uncaughtException: ${error?.stack ?? error}`)
+		})
+		process.on('unhandledRejection', (reason: any) => {
+			logger.error(`unhandledRejection: ${reason?.stack ?? reason}`)
+		})
+	}
+
 	init() {
+		DeemixServer.registerProcessHandlers()
 		const debug = initDebug('deemix-gui:server')
 		this.app.set('deemix', this.deemixApp)
 		this.app.set('isSingleUser', this.isSingleUser)
