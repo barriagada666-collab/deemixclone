@@ -1,7 +1,7 @@
 {
   "name": "deemix-gui",
   "description": "Electron wrapper around deemix-webui using the deemix-js library",
-  "version": "2026.12.10-r241.ce0ea44143",
+  "version": "2026.12.11-r243.73dadb383e",
   "main": "index.js",
   "repository": "https://gitlab.com/RemixDev/deemix-gui.git",
   "author": "RemixDev <RemixDev64@gmail.com>",

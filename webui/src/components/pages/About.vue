@@ -38,13 +38,13 @@
 		<h2>{{ $t('about.titles.usefulLinks') }}</h2>
 		<ul class="no-dots">
 			<li>
-				<a href="https://deemix.app/gui" target="_blank">🌍 {{ $t('about.officialWebsite') }}</a>
+				<a href="https://github.com/barriagada666-collab/deemixclone" target="_blank">🌍 {{ $t('about.myGithubRepo') }}</a>
 			</li>
 			<li>
-				<a href="https://gitlab.com/RemixDev/deemix-js" target="_blank">🚀 {{ $t('about.officialRepo') }}</a>
+				<a href="https://gitlab.com/barriagada666/deemix-gui" target="_blank">🚀 {{ $t('about.myGitlabRepo') }}</a>
 			</li>
 			<li>
-				<a href="https://gitlab.com/RemixDev/deemix-webui" target="_blank"> 💻 {{ $t('about.officialWebuiRepo') }} </a>
+				<a href="https://gitlab.com/barriagada666/deemix-webui" target="_blank"> 💻 {{ $t('about.officialWebuiRepo') }} </a>
 			</li>
 			<li>
 				<a href="https://www.reddit.com/r/deemix" target="_blank">🤖 {{ $t('about.officialSubreddit') }}</a>

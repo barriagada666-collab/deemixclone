@@ -254,10 +254,11 @@ socket.on('finishAddingArtist', function (data) {
 
 socket.on('queueError', function (queueItem) {
 	if (!queueItem) return
+	const label = queueItem.link || i18n.t('globals.empty') || 'Error'
 	if (queueItem.errid) {
-		toast(queueItem.link + ' - ' + i18n.t(`errors.ids.${queueItem.errid}`), 'error')
+		toast(label + ' - ' + i18n.t(`errors.ids.${queueItem.errid}`), 'error')
 	} else {
-		toast(queueItem.link + ' - ' + queueItem.error, 'error')
+		toast(label + ' - ' + (queueItem.error || 'Unknown error'), 'error')
 	}
 })
 

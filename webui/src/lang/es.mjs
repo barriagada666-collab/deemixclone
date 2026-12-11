@@ -66,6 +66,8 @@ copyFailed: 'No se pudo copiar al portapapeles',
 			text: `Mantente al día con las actualizaciones siguiendo el {newsChannel} en Telegram.`,
 			newsChannel: 'canal de noticias'
 		},
+		myGithubRepo: 'Mi repositorio (GitHub)',
+		myGitlabRepo: 'Mi repositorio (GitLab)',
 		officialWebsite: 'Página web oficial',
 		officialRepo: 'Repositorio de la biblioteca oficial',
 		officialWebuiRepo: 'Repositorio oficial de WebUI',

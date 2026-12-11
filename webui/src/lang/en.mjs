@@ -78,6 +78,8 @@ copyFailed: 'Could not copy to clipboard',
 			text: `Stay up to date with the updates by following the {newsChannel} on Telegram.`,
 			newsChannel: 'news channel'
 		},
+		myGithubRepo: 'My repository (GitHub)',
+		myGitlabRepo: 'My repository (GitLab)',
 		officialWebsite: 'Official Website',
 		officialRepo: 'Official Library Repository',
 		officialWebuiRepo: 'Official WebUI Repository',

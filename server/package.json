@@ -15,7 +15,8 @@
 		"lint-build": "eslint \"./src/**\" --fix",
 		"tsc-check": "tsc --noEmit",
 		"test": "jest",
-		"test-watch": "jest --watch"
+		"test-watch": "jest --watch",
+		"postinstall": "node scripts/patch-deps.js"
 	},
 	"bin": "./dist/app.js",
 	"pkg": {

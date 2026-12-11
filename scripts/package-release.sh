@@ -79,6 +79,6 @@ print("wrote", out / name)
 PY
 
 echo "== Checksums =="
-(cd "$OUT" && shasum -a 256 * > checksums_sha256.txt)
+(cd "$OUT" && shasum -a 256 deemix-gui_* > checksums_sha256.txt)
 ls -lh "$OUT"
 echo "Release set ready in $OUT"

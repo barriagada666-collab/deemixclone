@@ -2,6 +2,7 @@
 import { Deezer, utils as dzUtils } from 'deezer-js'
 import { ApiHandler } from '../../../types'
 import { sessionDZ } from '../../../app'
+import { logger } from '../../../helpers/logger'
 
 const path: ApiHandler['path'] = '/getTracklist'
 
@@ -99,7 +100,16 @@ const handler: ApiHandler['handler'] = async (req, res) => {
 			let current_disk = 0
 
 			safeTracks.forEach((track: any) => {
-				if (track.SNG_ID) track = dzUtils.map_track(track)
+				if (track.SNG_ID) {
+					try {
+						track = dzUtils.map_track(track)
+					} catch (e: any) {
+						// REPAIR: una pista sin media hacía abortar todo el álbum
+						// ("Cannot read properties of undefined (reading 'HREF')").
+						logger.error(`Skipping unmappable track ${track.SNG_ID}: ${e?.message ?? e}`)
+						return
+					}
+				}
 				if (showdiscs && parseInt(track.disk_number) !== current_disk) {
 					current_disk = parseInt(track.disk_number)
 					tracks.push({ type: 'disc_separator', number: current_disk })
