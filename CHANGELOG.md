@@ -1,5 +1,22 @@
 # Changelog
 
+## v2026.12.17 — 2026-12-11 (HREF crash fix)
+
+### Fixed
+- "Cannot read properties of undefined (reading 'HREF')" when downloading
+  an album/playlist: deezer-js `map_track` read `track.MEDIA[0].HREF` and
+  `track.EXPLICIT_TRACK_CONTENT.*` without guards. A `postinstall` patch
+  (`server/scripts/patch-deps.js`, idempotent) fixes the dependency for
+  every call site, including deemix internals; `getTracklist` also skips
+  and logs a single unmappable track instead of failing the whole album.
+- Queue-error toast shows a readable label instead of `undefined - ...`.
+
+### Changed
+- About page links point to the owner's repositories (GitHub
+  barriagada666-collab/deemixclone, GitLab barriagada666/deemix-gui,
+  webui fork).
+- WebUI 1.10.0 with 7 new unit tests for download-link resolution.
+
 ## v2026.12.16 — 2026-12-10 (download-link repair + error capture)
 
 ### Fixed
