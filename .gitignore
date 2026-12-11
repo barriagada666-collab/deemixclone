@@ -74,6 +74,9 @@ dist/*
 server-dist/*
 release/
 
+# macOS
+.DS_Store
+
 # .NET project (dotnet/)
 dotnet/**/bin/
 dotnet/**/obj/

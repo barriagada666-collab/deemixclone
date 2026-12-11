@@ -10,8 +10,27 @@ TAG="${1:-v$(date +%Y.%m.%d)}"
 OUT="release/$TAG"
 mkdir -p "$OUT"
 
+# Captura de errores de compilación/empaquetado (debug y release):
+# toda la salida se guarda en release/<tag>/build.log y, si algo falla,
+# se escribe BUILD_ERROR.log con el resumen y las últimas líneas.
+LOG_FILE="$OUT/build.log"
+: > "$LOG_FILE"
+exec > >(tee -a "$LOG_FILE") 2>&1
+
 cleanup() { yarn reset-version >/dev/null 2>&1 || true; }
+on_error() {
+	set +e
+	local code=$?
+	{
+		echo "BUILD FAILED (exit $code) at $(date -u +%FT%TZ)"
+		echo "--- last 100 log lines ---"
+		tail -n 100 "$LOG_FILE" || true
+	} >> "$OUT/BUILD_ERROR.log"
+	echo "BUILD FAILED (exit $code) — see $OUT/BUILD_ERROR.log" >&2
+	exit "$code"
+}
 trap cleanup EXIT
+trap on_error ERR
 
 echo "== Stamping version and building server+webui bundles =="
 yarn set-version

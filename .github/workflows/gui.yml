@@ -39,6 +39,16 @@ jobs:
           yarn --cwd server test
           yarn --cwd webui test
 
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: gui-build-logs-test
+          path: |
+            release/**/BUILD_ERROR.log
+            release/**/build.log
+            dist/builder-debug.yml
+          if-no-files-found: ignore
+
   build-windows:
     name: Windows portable + setup (x64)
     if: startsWith(github.ref, 'refs/tags/v2026.')
@@ -68,6 +78,16 @@ jobs:
             dist/deemix-gui-portable.exe
             dist/deemix-gui_setup.exe
 
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: gui-build-logs-windows
+          path: |
+            release/**/BUILD_ERROR.log
+            release/**/build.log
+            dist/builder-debug.yml
+          if-no-files-found: ignore
+
   build-macos:
     name: macOS universal DMG
     if: startsWith(github.ref, 'refs/tags/v2026.')
@@ -89,3 +109,12 @@ jobs:
         with:
           name: deemix-gui-macos
           path: dist/deemix-gui-mac-universal.dmg
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: gui-build-logs-macos
+          path: |
+            release/**/BUILD_ERROR.log
+            release/**/build.log
+            dist/builder-debug.yml
+          if-no-files-found: ignore

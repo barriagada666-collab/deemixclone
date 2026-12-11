@@ -23,7 +23,12 @@
 					@keyup.enter.native="$router.push({ name: 'Playlist', params: { id: release.id } })"
 				>
 					<div @click="navigate" @keypress.enter="navigate" role="link">
-						<CoverContainer is-rounded :cover="release.picture_medium" :link="release.link" @click.stop="addToQueue" />
+						<CoverContainer
+						is-rounded
+						:cover="release.picture_medium"
+						:link="resolveDownloadLink(release, 'playlist')"
+						@click.stop="addToQueue"
+					/>
 						<p class="primary-text">{{ release.title }}</p>
 						<p class="secondary-text">
 							{{
@@ -53,7 +58,12 @@
 					@keyup.enter.native="$router.push({ name: 'Album', params: { id: release.id } })"
 				>
 					<div @click="navigate" @keypress.enter="navigate" role="link">
-						<CoverContainer is-rounded :cover="release.cover_medium" :link="release.link" @click.stop="addToQueue" />
+						<CoverContainer
+						is-rounded
+						:cover="release.cover_medium"
+						:link="resolveDownloadLink(release, 'album')"
+						@click.stop="addToQueue"
+					/>
 						<p class="primary-text">{{ release.title }}</p>
 						<p class="secondary-text">{{ `${$t('globals.by', { artist: release.artist.name })}` }}</p>
 					</div>
@@ -66,7 +76,7 @@
 <script>
 import { mapGetters } from 'vuex'
 
-import { sendAddToQueue } from '@/utils/downloads'
+import { sendAddToQueue, resolveDownloadLink } from '@/utils/downloads'
 import { getHomeData } from '@/data/home'
 
 import CoverContainer from '@components/globals/CoverContainer.vue'
@@ -94,6 +104,7 @@ export default {
 		}
 	},
 	methods: {
+		resolveDownloadLink,
 		addToQueue(e) {
 			sendAddToQueue(e.currentTarget.dataset.link)
 		},

@@ -1,5 +1,25 @@
 # Changelog
 
+## v2026.12.16 — 2026-12-10 (download-link repair + error capture)
+
+### Fixed
+- Album/playlist download links: Home, Favorites, Charts and artist
+  releases now fall back to canonical Deezer URLs when the API payload
+  has no `link`; the cover download overlay is hidden when no link
+  exists and `sendAddToQueue` reports an error toast instead of
+  failing silently.
+
+### Added
+- Error capture in every layer (debug and release):
+  - Electron main process logs uncaught exceptions/rejections to
+    `<userData>/logs/crash-YYYY-MM-DD.log` and keeps the GUI alive.
+  - Embedded server registers process-level handlers that log instead
+    of exiting.
+  - `scripts/package-release.sh` tees the whole build to
+    `release/<tag>/build.log` and writes `BUILD_ERROR.log` with the
+    summary and last 100 lines on failure; the GitHub GUI workflow
+    uploads those logs when a job fails.
+
 ## v2026.12.15 — 2026-12-10 (dependency refresh)
 
 ### Changed

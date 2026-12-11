@@ -68,7 +68,7 @@
 							{{ convertDuration(track.duration) }}
 						</td>
 						<td
-							:data-link="track.link"
+							:data-link="resolveDownloadLink(track, 'track')"
 							aria-label="download"
 							class="cursor-pointer group"
 							role="button"
@@ -91,7 +91,7 @@
 <script>
 import PreviewControls from '@components/globals/PreviewControls.vue'
 import { playPausePreview } from '@components/globals/TheTrackPreview.vue'
-import { sendAddToQueue } from '@/utils/downloads'
+import { resolveDownloadLink, sendAddToQueue } from '@/utils/downloads'
 import { convertDuration } from '@/utils/utils'
 import { getChartsData, getChartTracks } from '@/data/charts'
 import { toast } from '@/utils/toasts'
@@ -149,6 +149,7 @@ export default {
 		}
 	},
 	methods: {
+		resolveDownloadLink,
 		convertDuration,
 		playPausePreview,
 		addToQueue(e) {

@@ -1,4 +1,5 @@
 import { getPropertyWithFallback } from '@/utils/utils'
+import { buildDeezerLink } from '@/utils/downloads'
 import { fetchData } from '@/utils/api'
 
 export function formatArtistData(artistData) {
@@ -24,7 +25,7 @@ function formatArtistReleases(artistReleases) {
 					releaseTitle: getPropertyWithFallback(release, 'title'),
 					releaseDate: getPropertyWithFallback(release, 'release_date'),
 					releaseTracksNumber: getPropertyWithFallback(release, 'nb_tracks'),
-					releaseLink: getPropertyWithFallback(release, 'link'),
+					releaseLink: getPropertyWithFallback(release, 'link') || buildDeezerLink('album', getPropertyWithFallback(release, 'id')),
 					releaseType: getPropertyWithFallback(release, 'record_type'),
 					isReleaseExplicit: getPropertyWithFallback(release, 'explicit_lyrics')
 				})

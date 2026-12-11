@@ -31,7 +31,12 @@
 				<div v-for="release in playlists" :key="release.id" class="release">
 					<router-link :to="{ name: 'Playlist', params: { id: release.id } }" class="cursor-pointer" custom v-slot="{ navigate }">
 						<div @click="navigate" @keypress.enter="navigate" role="link">
-							<CoverContainer :cover="release.picture_medium" :link="release.link" is-rounded @click.stop="addToQueue" />
+							<CoverContainer
+							:cover="release.picture_medium"
+							:link="resolveDownloadLink(release, 'playlist')"
+							is-rounded
+							@click.stop="addToQueue"
+						/>
 							<p class="primary-text">{{ release.title }}</p>
 						</div>
 					</router-link>
@@ -49,7 +54,12 @@
 				<div v-for="release in spotifyPlaylists" :key="release.id" class="release">
 					<router-link :to="{ name: 'Spotify Playlist', params: { id: release.id } }" class="cursor-pointer" custom v-slot="{ navigate }">
 						<div @click="navigate" @keypress.enter="navigate" role="link">
-							<CoverContainer :cover="release.picture_medium" :link="release.link" is-rounded @click.stop="addToQueue" />
+							<CoverContainer
+							:cover="release.picture_medium"
+							:link="resolveDownloadLink(release, 'spotify')"
+							is-rounded
+							@click.stop="addToQueue"
+						/>
 							<p class="primary-text">{{ release.title }}</p>
 						</div>
 					</router-link>
@@ -80,7 +90,12 @@
 					v-slot="{ navigate }"
 				>
 					<div @click="navigate" @keypress.enter="navigate" role="link">
-						<CoverContainer :cover="release.cover_medium" :link="release.link" is-rounded @click.stop="addToQueue" />
+						<CoverContainer
+						:cover="release.cover_medium"
+						:link="resolveDownloadLink(release, 'album')"
+						is-rounded
+						@click.stop="addToQueue"
+					/>
 						<p class="primary-text">{{ release.title }}</p>
 						<p class="secondary-text">{{ `${$t('globals.by', { artist: release.artist.name })}` }}</p>
 					</div>
@@ -102,7 +117,12 @@
 					v-slot="{ navigate }"
 				>
 					<div @click="navigate" @keypress.enter="navigate" role="link">
-						<CoverContainer :cover="release.picture_medium" :link="release.link" is-circle @click.stop="addToQueue" />
+						<CoverContainer
+						:cover="release.picture_medium"
+						:link="resolveDownloadLink(release, 'artist')"
+						is-circle
+						@click.stop="addToQueue"
+					/>
 						<p class="primary-text">{{ release.name }}</p>
 					</div>
 				</router-link>
@@ -154,7 +174,7 @@
 						{{ convertDuration(track.duration) }}
 					</td>
 					<td
-						:data-link="track.link"
+						:data-link="resolveDownloadLink(track, 'track')"
 						aria-label="download"
 						class="cursor-pointer group"
 						role="button"
@@ -183,7 +203,7 @@ import CoverContainer from '@components/globals/CoverContainer.vue'
 import { playPausePreview } from '@components/globals/TheTrackPreview.vue'
 import { BaseTab, BaseTabs } from '@components/globals/BaseTabs'
 
-import { aggregateDownloadLinks, sendAddToQueue } from '@/utils/downloads'
+import { aggregateDownloadLinks, resolveDownloadLink, sendAddToQueue } from '@/utils/downloads'
 import { convertDuration } from '@/utils/utils'
 import { toast } from '@/utils/toasts'
 import { useFavorites } from '@/use/favorites'
@@ -244,6 +264,7 @@ export default defineComponent({
 		}
 	},
 	methods: {
+		resolveDownloadLink,
 		playPausePreview,
 		convertDuration,
 		downloadAllOfType() {

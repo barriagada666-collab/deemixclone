@@ -2,6 +2,13 @@
 
 Formato: [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). Versiones: [Semantic Versioning](https://semver.org/lang/es/).
 
+## [1.3.1] - 2026-12-10
+
+### Added
+
+- Captura centralizada de errores en la app: `AppDomain.UnhandledException`, `TaskScheduler.UnobservedTaskException` (marcada como observada) y `Dispatcher.UnhandledException` de Avalonia; se registran en el log de datos y en stderr sin enmascarar el error original.
+- `scripts/publish-artifacts.sh [Debug|Release]`: publica Windows x64/ARM64 (single-file) y macOS universal (lipo) con logs por paso en `artifacts/logs/` y `BUILD_ERROR.log` con el resumen ante cualquier fallo.
+
 ## [1.3.0] - 2026-12-10
 
 ### Added

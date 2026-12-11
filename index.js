@@ -14,6 +14,23 @@ const argv = yargs(hideBin(process.argv)).options({
 	dev: { type: 'boolean', default: false }
 }).argv
 const { DeemixServer } = require('./server/dist/app.js')
+const fs = require('fs')
+
+// Centralized crash capture for the GUI process (dev and packaged builds).
+function appendCrashLog(kind, error) {
+	try {
+		const logsDir = path.join(app.getPath('userData'), 'logs')
+		fs.mkdirSync(logsDir, { recursive: true })
+		const file = path.join(logsDir, `crash-${new Date().toISOString().slice(0, 10)}.log`)
+		const detail = error && error.stack ? error.stack : String(error)
+		fs.appendFileSync(file, `[${new Date().toISOString()}] ${kind}: ${detail}\n`)
+	} catch {
+		// Logging must never mask the original error.
+	}
+	console.error(kind, error)
+}
+process.on('uncaughtException', error => appendCrashLog('uncaughtException', error))
+process.on('unhandledRejection', error => appendCrashLog('unhandledRejection', error))
 
 // Single-instance lock: a second launch focuses the existing window instead
 // of fighting over the port/queue files (the old code only had a comment).

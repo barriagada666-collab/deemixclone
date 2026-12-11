@@ -8,6 +8,7 @@
 		/>
 
 		<button
+			v-if="link"
 			role="button"
 			aria-label="download"
 			:data-link="link"
@@ -38,7 +39,8 @@ export default {
 		},
 		link: {
 			type: String,
-			required: true
+			required: false,
+			default: null
 		}
 	}
 }

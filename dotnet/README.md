@@ -1,6 +1,6 @@
 # DeemixClone
 
-Aplicación de escritorio para descarga y gestión de música, reescrita en **.NET 11** a partir del proyecto original `deemixclone` (React 19 + TypeScript + Vite 8). Esta rama (`migration/net11`) constituye la versión **v1.3.0** y conserva la versión React estable en la rama `backup/react-stable`.
+Aplicación de escritorio para descarga y gestión de música, reescrita en **.NET 11** a partir del proyecto original `deemixclone` (React 19 + TypeScript + Vite 8). Esta rama (`migration/net11`) constituye la versión **v1.3.1** y conserva la versión React estable en la rama `backup/react-stable`.
 
 ## Descripción
 
@@ -51,10 +51,10 @@ La separación Core/UI permite ejecutar las pruebas en macOS/Linux; la UI se com
 
 | Artefacto | Arquitectura |
 |---|---|
-| `DeemixClone_v1.3.0_NET11_PORTABLE_ZERO_DEPENDENCIES.zip` | Windows x64 |
-| `DeemixClone_v1.3.0_NET11_PORTABLE_ARM64_ZERO_DEPENDENCIES.zip` | Windows ARM64 |
-| `DeemixClone_v1.3.0_NET11_SETUP_ZERO_DEPENDENCIES.exe` | Windows x64 |
-| `DeemixClone_v1.3.0_NET11_MACOS_UNIVERSAL_ZERO_DEPENDENCIES.zip` | macOS universal (x86_64 + arm64, Apple Silicon/Intel) |
+| `DeemixClone_v1.3.1_NET11_PORTABLE_ZERO_DEPENDENCIES.zip` | Windows x64 |
+| `DeemixClone_v1.3.1_NET11_PORTABLE_ARM64_ZERO_DEPENDENCIES.zip` | Windows ARM64 |
+| `DeemixClone_v1.3.1_NET11_SETUP_ZERO_DEPENDENCIES.exe` | Windows x64 |
+| `DeemixClone_v1.3.1_NET11_MACOS_UNIVERSAL_ZERO_DEPENDENCIES.zip` | macOS universal (x86_64 + arm64, Apple Silicon/Intel) |
 
 No se asume compatibilidad cruzada: cada paquete se publica con su `RuntimeIdentifier` y se valida por separado en CI (existencia, tamaño y firma PE). La ejecución funcional en Windows debe realizarse en el equipo de destino.
 
@@ -66,10 +66,10 @@ Todas las distribuciones Release usan `--self-contained true` y `PublishSingleFi
 
 ### Instalador
 
-1. Descargar `DeemixClone_v1.3.0_NET11_SETUP_ZERO_DEPENDENCIES.exe`.
+1. Descargar `DeemixClone_v1.3.1_NET11_SETUP_ZERO_DEPENDENCIES.exe`.
 2. Verificar el SHA256 contra `checksums_sha256.txt`.
 3. Ejecutar el instalador (requiere administrador).
-4. Instalación silenciosa: `DeemixClone_v1.3.0_NET11_SETUP_ZERO_DEPENDENCIES.exe /VERYSILENT /SUPPRESSMSGBOXES /NORESTART`.
+4. Instalación silenciosa: `DeemixClone_v1.3.1_NET11_SETUP_ZERO_DEPENDENCIES.exe /VERYSILENT /SUPPRESSMSGBOXES /NORESTART`.
 
 ### Portable
 
@@ -113,10 +113,10 @@ Instalador (en Windows, con Inno Setup 7.1.1):
 
 Artefactos generados por CI:
 
-- `DeemixClone_v1.3.0_NET11_DEBUG.zip`
-- `DeemixClone_v1.3.0_NET11_PORTABLE_ZERO_DEPENDENCIES.zip`
-- `DeemixClone_v1.3.0_NET11_PORTABLE_ARM64_ZERO_DEPENDENCIES.zip`
-- `DeemixClone_v1.3.0_NET11_SETUP_ZERO_DEPENDENCIES.exe`
+- `DeemixClone_v1.3.1_NET11_DEBUG.zip`
+- `DeemixClone_v1.3.1_NET11_PORTABLE_ZERO_DEPENDENCIES.zip`
+- `DeemixClone_v1.3.1_NET11_PORTABLE_ARM64_ZERO_DEPENDENCIES.zip`
+- `DeemixClone_v1.3.1_NET11_SETUP_ZERO_DEPENDENCIES.exe`
 - `checksums_sha256.txt`
 
 ## Pruebas
@@ -175,6 +175,7 @@ Funciones del proyecto React original **no incluidas** en v1.0.0: descarga remot
 
 ## Historial de versiones
 
+- **1.3.1** — Captura de errores global en la app .NET (excepciones del hilo de UI, tareas no observadas y no controladas) con registro en el log, y script `scripts/publish-artifacts.sh` que compila macOS universal + Windows x64/ARM64 en Debug y Release con logs por paso y resumen de fallo.
 - **1.3.0** — Réplica de la GUI de Electron en Avalonia: sidebar de 7 secciones con iconos Material vectoriales, 3 temas (dark/light/purple) con los colores exactos del webui, buscador superior, barra lateral derecha de descargas plegable/redimensionable, y páginas Home/Search/Charts/Favorites/Link Analyzer/Settings/About.
 - **1.2.5** (no publicada) — Avalonia 11.3.0 → 12.2.1 (compila 0 advertencias, 74/74 pruebas, app macOS verificada en ejecución).
 - **1.2.4** — Sidebar Avalonia refinada: estilos hover/pressed a nivel presenter (el tema Fluent ya no pisa el acento del botón activo), ToggleButtons con mnemonics Alt+letra y Ctrl+1…5, foco al panel al navegar con teclado, estado seleccionado semántico, Descargas con scroll en ventanas bajas.
