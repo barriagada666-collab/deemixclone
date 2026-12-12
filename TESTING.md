@@ -20,7 +20,7 @@ account:
 DEEMIX_LIVE_TESTS=1 DEEZER_ARL=<your-arl> yarn --cwd server test
 ```
 
-## Manual smoke checklist (performed for v2026.12.8)
+## Manual smoke checklist (v2026.12.8 baseline; CDP UI verification added in v2026.12.9)
 - Embedded server: `GET /` → 200; `GET /api/connect` → JSON with
   `deezerAvailable:"yes"`; unknown `/api/*` → JSON error; traversal
   `/js/../../package.json` → 403.

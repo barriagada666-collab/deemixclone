@@ -10,7 +10,7 @@ Verify every download against `checksums_sha256.txt` (`shasum -a 256 -c` on
 macOS/Linux, `certutil -hashfile <file> SHA256` on Windows).
 
 ## macOS (Universal: Apple Silicon + Intel)
-1. Download `deemix-gui_v2026.12.8_MACOS_UNIVERSAL.dmg` (or the `.zip`).
+1. Download `deemix-gui_v2026.12.17_MACOS_UNIVERSAL.dmg` (or the `.zip`).
 2. Open the DMG and drag `deemix-gui.app` to Applications — or unzip and do the same.
 3. This build is **unsigned** (no Developer ID certificate was available):
    first launch via right-click → **Open** → **Open** to bypass Gatekeeper.
