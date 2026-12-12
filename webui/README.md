@@ -1,9 +1,8 @@
 # deemix-webui
 
 [![Versión 1.10.0](https://img.shields.io/badge/Versi%C3%B3n-1.10.0-4f2d7f?style=for-the-badge&logo=vue.js&logoColor=white)](package.json)
-[![Node >= 20](https://img.shields.io/badge/Node-%3E%3D20-339933?style=for-the-badge&logo=node.js&logoColor=white)](package.json)
+[![Vue 2.7.16](https://img.shields.io/badge/Vue-2.7.16-4f2d7f?style=for-the-badge&logo=vue.js&logoColor=white)](package.json)
 [![Pruebas: Jest 30](https://img.shields.io/badge/Pruebas-Jest%2030-c21325?style=for-the-badge&logo=jest&logoColor=white)](package.json)
-[![Licencia: GPL-3.0](https://img.shields.io/badge/Licencia-GPL--3.0-007ec6?style=for-the-badge&logo=gnu&logoColor=white)](LICENSE.txt)
 
 Esta es únicamente la interfaz web de deemix; debe usarse con `deemix-gui` o
 algo similar. En este repositorio está **incorporada** (`vendored`) bajo
