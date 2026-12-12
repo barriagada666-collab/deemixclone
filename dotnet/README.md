@@ -1,5 +1,12 @@
 # DeemixClone
 
+[![.NET 11](https://img.shields.io/badge/.NET-11.0-512bd4?style=for-the-badge&logo=dotnet&logoColor=white)](global.json)
+[![Versión v1.3.1](https://img.shields.io/badge/Versi%C3%B3n-v1.3.1-2ea44f?style=for-the-badge&logo=github&logoColor=white)](../CHANGELOG.md)
+[![Avalonia 12.2.1](https://img.shields.io/badge/Avalonia-12.2.1-8173e5?style=for-the-badge&logo=dotnet&logoColor=white)](src/DeemixClone.UI/DeemixClone.UI.csproj)
+[![Pruebas: xUnit](https://img.shields.io/badge/Pruebas-xUnit%202.9.3-4c8da2?style=for-the-badge&logo=dotnet&logoColor=white)](tests/DeemixClone.Core.Tests/DeemixClone.Core.Tests.csproj)
+[![CI .NET](https://github.com/barriagada666-collab/deemixclone/actions/workflows/net11.yml/badge.svg?branch=main)](https://github.com/barriagada666-collab/deemixclone/actions/workflows/net11.yml)
+[![Licencia: GPL-3.0](https://img.shields.io/badge/Licencia-GPL--3.0-007ec6?style=for-the-badge&logo=gnu&logoColor=white)](../LICENSE.txt)
+
 Aplicación de escritorio para descarga y gestión de música, reescrita en **.NET 11** a partir del proyecto original `deemixclone` (React 19 + TypeScript + Vite 8). Esta rama (`migration/net11`) constituye la versión **v1.3.1** y conserva la versión React estable en la rama `backup/react-stable`.
 
 ## Descripción

@@ -1,166 +1,172 @@
 # deemix-gui (`deemixclone`)
 
-[![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg)](LICENSE.txt)
-[![GUI release](https://img.shields.io/badge/GUI-v2026.12.17-green.svg)](CHANGELOG.md)
-[![.NET release](https://img.shields.io/badge/.NET-v1.3.1-purple.svg)](dotnet/README.md)
-[![Node](https://img.shields.io/badge/node-%3E%3D20-brightgreen.svg)](package.json)
+[![CI GUI](https://github.com/barriagada666-collab/deemixclone/actions/workflows/gui.yml/badge.svg?branch=main)](https://github.com/barriagada666-collab/deemixclone/actions/workflows/gui.yml)
+[![CI .NET](https://github.com/barriagada666-collab/deemixclone/actions/workflows/net11.yml/badge.svg?branch=main)](https://github.com/barriagada666-collab/deemixclone/actions/workflows/net11.yml)
+[![Licencia: GPL-3.0](https://img.shields.io/badge/Licencia-GPL--3.0-007ec6?style=for-the-badge&logo=gnu&logoColor=white)](LICENSE.txt)
+[![GUI v2026.12.17](https://img.shields.io/badge/GUI-v2026.12.17-2ea44f?style=for-the-badge&logo=electron&logoColor=white)](CHANGELOG.md)
+[![.NET v1.3.1](https://img.shields.io/badge/.NET-v1.3.1-512bd4?style=for-the-badge&logo=dotnet&logoColor=white)](dotnet/README.md)
+[![Node >= 20](https://img.shields.io/badge/Node-%3E%3D20-339933?style=for-the-badge&logo=node.js&logoColor=white)](package.json)
 
-An Electron desktop app that wraps `deemix-webui` and the `deemix-js` library
-into a single, **zero-dependency** GUI for downloading music from Deezer.
+Aplicación de escritorio Electron que integra `deemix-webui` y la librería
+`deemix-js` en una única interfaz **sin dependencias locales** para descargar
+música de Deezer.
 
-This repository — [`barriagada666-collab/deemixclone`](https://github.com/barriagada666-collab/deemixclone) — is the canonical home of the complete GUI. The upstream
-development is mirrored on [GitLab](https://gitlab.com/barriagada666/deemix-gui),
-and a .NET 11 / Avalonia replica lives under [`dotnet/`](dotnet/README.md)
-with its own `v1.*` releases and CI. The webui is **vendored** under `webui/`,
-so no git submodule step is required.
+Este repositorio — [`barriagada666-collab/deemixclone`](https://github.com/barriagada666-collab/deemixclone) — es la sede canónica de la GUI completa.
+El desarrollo original está replicado en [GitLab](https://gitlab.com/barriagada666/deemix-gui),
+y bajo [`dotnet/`](dotnet/README.md) vive una réplica en .NET 11 / Avalonia con
+sus propias versiones `v1.*` e integración continua. El webui está **incluido**
+en `webui/`, así que no hace falta inicializar submodules.
 
-> **Current release:** GUI **v2026.12.17** · .NET replica **v1.3.1**.
-> Full history: [CHANGELOG.md](CHANGELOG.md) · [RELEASE_NOTES.md](RELEASE_NOTES.md).
+> **Versión actual:** GUI **v2026.12.17** · réplica .NET **v1.3.1**.
+> Historial: [CHANGELOG.md](CHANGELOG.md) · [RELEASE_NOTES.md](RELEASE_NOTES.md).
 
 ---
 
-## What's new
+## Novedades
 
-- **Modern, supported stack:** Electron 45.7, Node 22 (embedded in standalone
-  server binaries), TypeScript 5.9, Express 4.22.3, Vue 2.7.16 (final Vue 2,
-  native Composition API), Rollup 2.79 + esbuild 0.28, Jest 30, ESLint 8.
-- **Security hardened:** no hardcoded session secret, TLS verification
-  restored, path traversal fixed, sandboxed Electron renderer with
-  navigation/IPC allowlists. See [AUDIT.md](AUDIT.md) and [SECURITY.md](SECURITY.md).
-- **Reliability:** crash capture in the Electron main process and embedded
-  server, resilient download queue, canonical-URL fallbacks for album/playlist
-  links, and the `map_track`/`HREF` crash fixed for every call site.
-- **Responsive UI:** sidebar auto-slims, download bar becomes a drawer on
-  narrow windows, theme toggles are keyboard accessible.
-- **CI on both platforms:** GitHub Actions (`.github/workflows/gui.yml` and
-  `net11.yml`) plus GitLab CI (`.gitlab-ci.yml`).
+- **Stack moderno y soportado:** Electron 45.7, Node 22 (incrustado en los
+  binarios del servidor), TypeScript 5.9, Express 4.22.3, Vue 2.7.16 (última
+  Vue 2, con Composition API nativa), Rollup 2.79 + esbuild 0.28, Jest 30 y
+  ESLint 8.
+- **Seguridad reforzada:** sin secreto de sesión hardcoded, verificación TLS
+  restaurada, path traversal corregido y renderer de Electron aislado con
+  listas de permisos para navegación e IPC. Ver [AUDIT.md](AUDIT.md) y
+  [SECURITY.md](SECURITY.md).
+- **Fiabilidad:** captura de errores en el proceso principal de Electron y en
+  el servidor embebido, cola resistente a fallos por ficha, escritura atómica
+  de la cola y fallback a URLs canónicas de Deezer para álbumes y playlists.
+- **Interfaz adaptable:** la barra lateral se reduce automáticamente, la barra
+  de descargas se convierte en panel en ventanas estrechas y los cambios de
+  tema son accesibles con teclado.
+- **CI en dos plataformas:** GitHub Actions (`.github/workflows/gui.yml` y
+  `net11.yml`) además de GitLab CI (`.gitlab-ci.yml`).
 
-## Downloads (zero-dependency artifacts)
+## Descargas (artefactos sin dependencias)
 
-End users need **no Node.js, .NET or Python install** for any of these. Verify
-every download against `checksums_sha256.txt` before running it.
+Los usuarios finales **no necesitan instalar Node, .NET ni Python**. Verifica
+siempre cada descarga con `checksums_sha256.txt` antes de ejecutarla.
 
-| Artifact | Command | Notes |
+| Artefacto | Comando | Notas |
 | --- | --- | --- |
-| Standalone server (Linux/Windows/macOS x64+arm64) | `yarn dist-server` | Single binary per platform with Node 22 embedded (`@yao-pkg/pkg`), plus xz-ultra compressed copies. |
-| macOS universal app | `yarn dist-mac-universal` | One **x64+arm64 universal** `.app` in an LZMA-compressed (ULFO) DMG, `compression: maximum`. Unsigned — right-click → Open on first launch. |
-| Windows portable | `yarn dist-win-portable` | Single portable `.exe` (NSIS LZMA, maximum compression), no installation. Building on macOS/Linux needs Wine for the NSIS stub; the CI Windows job builds it natively. |
-| Windows installer / Linux AppImage+deb | `yarn dist` | Standard electron-builder targets. |
+| Servidor independiente (Linux/Windows/macOS x64+arm64) | `yarn dist-server` | Un binario por plataforma con Node 22 incrustado (`@yao-pkg/pkg`) y copias comprimidas con xz-ultra. |
+| App macOS universal | `yarn dist-mac-universal` | Una `.app` **x64+arm64** en un DMG LZMA (ULFO), `compression: maximum`. Sin firmar: clic derecho → Abrir en el primer inicio. |
+| Portable de Windows | `yarn dist-win-portable` | `.exe` portable único (NSIS LZMA, compresión máxima), sin instalación. En macOS/Linux hace falta Wine para el stub de NSIS; el job de Windows de CI lo genera nativamente. |
+| Instalador de Windows / AppImage+deb de Linux | `yarn dist` | Objetos estándar de electron-builder. |
 
-A full, version-stamped release set is produced by:
+El conjunto completo de release se genera con:
 
 ```sh
 ./scripts/package-release.sh v2026.12.17
 ```
 
-It writes `release/v2026.12.17/` (universal DMG + ZIP, portable EXE + ZIP,
-setup EXE, source ZIP, `checksums_sha256.txt`, and build logs).
+Escribe `release/v2026.12.17/` (DMG + ZIP universal, EXE portable + ZIP,
+EXE de instalación, ZIP de fuentes, `checksums_sha256.txt` y logs de build).
 
-## Quick start
+## Inicio rápido
 
 ```sh
-# Production
+# Producción
 git clone https://github.com/barriagada666-collab/deemixclone.git . && yarn install-all
 
-# Development
+# Desarrollo
 git clone https://github.com/barriagada666-collab/deemixclone.git . && yarn install-all-dev
 ```
 
-## Running from source
+## Ejecutar desde el código fuente
 
-Requirements: **Node >= 20** and **yarn 1.x** (classic — the lockfiles target
-it). The webui is included under `webui/` (vendored from deemix-webui, no
-submodule step needed).
+Requisitos: **Node >= 20** e **yarn 1.x** (classic: es el que usan los
+lockfiles). El webui está incluido en `webui/` (incorporado desde
+deemix-webui, sin paso de submodule).
 
 ```sh
-yarn install-all        # or yarn install-all-dev for development
-yarn start              # Electron app in dev mode
-yarn dev                # watch server + webui while developing
+yarn install-all        # o yarn install-all-dev para desarrollo
+yarn start              # app Electron en modo desarrollo
+yarn dev                # observa servidor + webui mientras desarrollas
 ```
 
-You can change the default port by setting the environment variable `PORT`
-before starting the app.
+Puedes cambiar el puerto por defecto definiendo la variable de entorno
+`PORT` antes de iniciar la app.
 
-### Environment variables
+### Variables de entorno
 
-| Variable | Purpose |
+| Variable | Uso |
 | --- | --- |
-| `PORT` / `DEEMIX_SERVER_PORT` | Server port (default 6595). |
-| `DEEMIX_SESSION_SECRET` | Session cookie secret. If unset, a random per-process secret is generated (logins won't survive a restart). |
-| `DEEMIX_SINGLE_USER` | `1`/`true` to enable single-user mode (equivalent to `--singleuser`). |
-| `DEEMIX_DATA_DIR` | deemix data/config directory override (used by the test suite for isolation). |
-| `DEEMIX_LIVE_TESTS=1` | Also run tests that talk to the live Deezer API (needs network; login tests need a real `DEEZER_ARL`). |
+| `PORT` / `DEEMIX_SERVER_PORT` | Puerto del servidor (por defecto 6595). |
+| `DEEMIX_SESSION_SECRET` | Secreto de la cookie de sesión. Si no se define, se genera uno aleatorio por proceso (los logins no sobreviven un reinicio). |
+| `DEEMIX_SINGLE_USER` | `1`/`true` para activar el modo usuario único (equivalente a `--singleuser`). |
+| `DEEMIX_DATA_DIR` | Ruta de datos/config de deemix (la usa la suite de pruebas para aislarse). |
+| `DEEMIX_LIVE_TESTS=1` | Ejecuta también los tests que hablan con la API real de Deezer (requiere red; los tests de login necesitan un `DEEZER_ARL` real). |
 
-## Project layout
+## Estructura del proyecto
 
-| Path | Contents |
+| Ruta | Contenido |
 | --- | --- |
-| `index.js`, `preload.js` | Electron main process and hardened preload bridge. |
-| `server/` | Embedded TypeScript/Express deemix server. |
-| `webui/` | Vendored Vue 2.7 webui (Rollup + esbuild). |
-| `dotnet/` | .NET 11 / Avalonia replica (`v1.*` releases). |
-| `scripts/` | Version stamping and release packaging. |
-| `build/` | App icons. |
+| `index.js`, `preload.js` | Proceso principal de Electron y el puente preload reforzado. |
+| `server/` | Servidor deemix embebido en TypeScript/Express. |
+| `webui/` | Webui de Vue 2.7 incorporado (Rollup + esbuild). |
+| `dotnet/` | Réplica en .NET 11 / Avalonia (versiones `v1.*`). |
+| `scripts/` | Sellado de versión y empaquetado de releases. |
+| `build/` | Iconos de la aplicación. |
 
-## Building
+## Compilación
 
-To build you need git and the repo cloned with `git`. Install dependencies for
-all three packages (root, `server`, `webui`) with `yarn install-all-dev`, then
-from the root:
+Para compilar necesitas git y el repositorio clonado con `git`. Instala las
+dependencias de los tres paquetes (raíz, `server` y `webui`) con
+`yarn install-all-dev` y, desde la raíz:
 
 ```sh
-yarn dist              # distributable for the current OS
-yarn dist-server       # zero-dependency standalone server binary
+yarn dist              # paquete distribuible para el SO actual
+yarn dist-server       # binario independiente del servidor, sin dependencias
 yarn dist-mac-universal
 yarn dist-win-portable
 ```
 
-See [BUILD.md](BUILD.md) for the full release procedure.
+El procedimiento completo está en [BUILD.md](BUILD.md).
 
-## Testing
+## Pruebas
 
 ```sh
-yarn --cwd server test   # 7 suites · 27 tests pass, 7 live tests skipped
-yarn --cwd webui test    # 4 suites · 13 tests pass
+yarn --cwd server test   # 7 suites · 27 pruebas, 7 en vivo omitidas
+yarn --cwd webui test    # 4 suites · 13 pruebas
 yarn --cwd server tsc-check
 yarn --cwd server lint
 yarn --cwd webui lint
 node --check index.js && node --check preload.js
 ```
 
-Live Deezer tests are opt-in: `DEEMIX_LIVE_TESTS=1 DEEZER_ARL=<your-arl> yarn --cwd server test`.
-See [TESTING.md](TESTING.md) and [QA_REPORT.md](QA_REPORT.md).
+Los tests en vivo de Deezer son opcionales:
+`DEEMIX_LIVE_TESTS=1 DEEZER_ARL=<tu-arl> yarn --cwd server test`.
+Ver [TESTING.md](TESTING.md) y [QA_REPORT.md](QA_REPORT.md).
 
-## Documentation
+## Documentación
 
-| Document | Purpose |
+| Documento | Uso |
 | --- | --- |
-| [CHANGELOG.md](CHANGELOG.md) | Version-by-version change history. |
-| [RELEASE_NOTES.md](RELEASE_NOTES.md) | Current release artifacts and highlights. |
-| [INSTALLATION.md](INSTALLATION.md) | End-user install/update/uninstall guide. |
-| [BUILD.md](BUILD.md) | Building and packaging from source. |
-| [TESTING.md](TESTING.md) | Automated suites and manual smoke checklist. |
-| [AUDIT.md](AUDIT.md) | Engineering audit of the 2026 repair baseline. |
-| [SECURITY.md](SECURITY.md) | Hardening and vulnerability reporting. |
-| [QA_REPORT.md](QA_REPORT.md) | Verification evidence and declared limitations. |
-| [dotnet/README.md](dotnet/README.md) | .NET 11 / Avalonia replica guide. |
+| [CHANGELOG.md](CHANGELOG.md) | Historial de cambios por versión. |
+| [RELEASE_NOTES.md](RELEASE_NOTES.md) | Artefactos y novedades del release actual. |
+| [INSTALLATION.md](INSTALLATION.md) | Guía de instalación, actualización y desinstalación. |
+| [BUILD.md](BUILD.md) | Compilación y empaquetado desde el código. |
+| [TESTING.md](TESTING.md) | Suites automáticas y checklist manual. |
+| [AUDIT.md](AUDIT.md) | Auditoría de la base de reparación de 2026. |
+| [SECURITY.md](SECURITY.md) | Refuerzos y reporte de vulnerabilidades. |
+| [QA_REPORT.md](QA_REPORT.md) | Evidencia de verificación y limitaciones declaradas. |
+| [dotnet/README.md](dotnet/README.md) | Guía de la réplica .NET 11 / Avalonia. |
 
-## Contributing
+## Contribuir
 
-Before opening a feature request, check whether it is already an open issue.
-For pull requests, fork the repo, work on a branch, and run the test suites
-above before submitting. Please keep documentation in sync with code changes.
+Antes de pedir una función nueva, revisa si ya hay un issue abierto. Para
+enviar un PR, haz un fork, trabaja en una rama y ejecuta las suites anteriores
+antes de proponerlo. Mantén la documentación sincronizada con los cambios.
 
-## License
+## Licencia
 
-This program is free software: you can redistribute it and/or modify it under
-the terms of the GNU General Public License as published by the Free Software
-Foundation, either version 3 of the License, or (at your option) any later
-version.
+Este programa es software libre: puedes redistribuirlo o modificarlo bajo los
+términos de la GNU General Public License publicada por la Free Software
+Foundation, versión 3 o (a tu elección) cualquier versión posterior.
 
-This program is distributed in the hope that it will be useful, but WITHOUT
-ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS
-FOR A PARTICULAR PURPOSE. See the GNU General Public License for more details.
+Se distribuye con la esperanza de que sea útil, pero **SIN NINGUNA GARANTÍA**;
+ni siquiera la garantía implícita de COMERCIABILIDAD o IDONEIDAD PARA UN
+PROPÓSITO PARTICULAR. Consulta la GNU General Public License para más detalles.
 
-You should have received a copy of the GNU General Public License along with
-this program. If not, see <https://www.gnu.org/licenses/>.
+Deberías haber recibido una copia de la GNU General Public License junto con
+este programa. Si no, consulta <https://www.gnu.org/licenses/>.

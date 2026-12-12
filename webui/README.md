@@ -1,32 +1,49 @@
 # deemix-webui
 
-This is just the WebUI for deemix, it should be used with deemix-gui or something like that.
-If you are a web developer and want to contribute to this project, please read the [COMPILE-UI](COMPILE-UI.md) file.
+[![Versión 1.10.0](https://img.shields.io/badge/Versi%C3%B3n-1.10.0-4f2d7f?style=for-the-badge&logo=vue.js&logoColor=white)](package.json)
+[![Node >= 20](https://img.shields.io/badge/Node-%3E%3D20-339933?style=for-the-badge&logo=node.js&logoColor=white)](package.json)
+[![Pruebas: Jest 30](https://img.shields.io/badge/Pruebas-Jest%2030-c21325?style=for-the-badge&logo=jest&logoColor=white)](package.json)
+[![Licencia: GPL-3.0](https://img.shields.io/badge/Licencia-GPL--3.0-007ec6?style=for-the-badge&logo=gnu&logoColor=white)](LICENSE.txt)
 
-# "Hidden" features
+Esta es únicamente la interfaz web de deemix; debe usarse con `deemix-gui` o
+algo similar. En este repositorio está **incorporada** (`vendored`) bajo
+`webui/`, así que no se necesita ningún submodule. Si eres desarrollador web y
+quieres contribuir, lee [COMPILE-UI.md](COMPILE-UI.md).
 
-- `CTRL+SHIFT+Backspace` deletes all the search bar content
-- `CTRL+F` focuses the search bar
-- `CTRL+B` toggles the download bar
-- `ALT+Left` goes back to the previous page, if present (like would happen in the browser)
-- `ALT+Right` goes forward to the next page, if present (like would happen in the browser)
-- Custom context menu: on certain elements, like download buttons or album covers, when opening the context menu, a custom one with more options will appear instead of the default one
+## Funciones "ocultas"
 
-# Deps
+- `CTRL+SHIFT+Backspace` borra todo el contenido de la barra de búsqueda.
+- `CTRL+F` enfoca la barra de búsqueda.
+- `CTRL+B` muestra/oculta la barra de descargas.
+- `ALT+Left` vuelve a la página anterior, si existe (igual que en el navegador).
+- `ALT+Right` avanza a la página siguiente, si existe (igual que en el navegador).
+- Menú contextual personalizado: en ciertos elementos, como los botones de
+  descarga o las portadas de álbumes, aparece un menú propio con más opciones
+  en lugar del menú por defecto.
 
-- `rollup-plugin-vue@4.2.0` is needed because of https://github.com/vuejs/rollup-plugin-vue/issues/238
+## Stack
 
-# License
+| Componente | Versión |
+| --- | --- |
+| Vue | 2.7.16 (Composition API nativa) |
+| Rollup | 2.79 + esbuild 0.28 |
+| Jest | 30 |
+| ESLint | 8 |
 
-This program is free software: you can redistribute it and/or modify
-it under the terms of the GNU General Public License as published by
-the Free Software Foundation, either version 3 of the License, or
-(at your option) any later version.
+## Dependencias
 
-This program is distributed in the hope that it will be useful,
-but WITHOUT ANY WARRANTY; without even the implied warranty of
-MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-GNU General Public License for more details.
+- Se necesita `rollup-plugin-vue@4.2.0` por
+  [este problema](https://github.com/vuejs/rollup-plugin-vue/issues/238).
 
-You should have received a copy of the GNU General Public License
-along with this program.  If not, see <https://www.gnu.org/licenses/>.
+## Licencia
+
+Este programa es software libre: puedes redistribuirlo o modificarlo bajo los
+términos de la GNU General Public License publicada por la Free Software
+Foundation, versión 3 o (a tu elección) cualquier versión posterior.
+
+Se distribuye con la esperanza de que sea útil, pero **SIN NINGUNA GARANTÍA**;
+ni siquiera la garantía implícita de COMERCIABILIDAD o IDONEIDAD PARA UN
+PROPÓSITO PARTICULAR. Consulta la GNU General Public License para más detalles.
+
+Deberías haber recibido una copia de la GNU General Public License junto con
+este programa. Si no, consulta <https://www.gnu.org/licenses/>.
