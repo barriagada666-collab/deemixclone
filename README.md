@@ -1,9 +1,12 @@
 # deemix-gui (`deemixclone`)
 
-[![CI GUI](https://github.com/barriagada666-collab/deemixclone/actions/workflows/gui.yml/badge.svg?branch=main)](https://github.com/barriagada666-collab/deemixclone/actions/workflows/gui.yml)
-[![GUI v2026.12.17](https://img.shields.io/badge/GUI-v2026.12.17-2ea44f?style=for-the-badge&logo=electron&logoColor=white)](CHANGELOG.md)
-[![Licencia: GPL-3.0](https://img.shields.io/badge/Licencia-GPL--3.0-007ec6?style=for-the-badge&logo=gnu&logoColor=white)](LICENSE.txt)
-[![Node >= 20](https://img.shields.io/badge/Node-%3E%3D20-339933?style=for-the-badge&logo=node.js&logoColor=white)](package.json)
+[![CI GUI](https://img.shields.io/github/actions/workflow/status/barriagada666-collab/deemixclone/gui.yml?branch=main&label=CI%20GUI&logo=github&style=for-the-badge&labelColor=24292f)](https://github.com/barriagada666-collab/deemixclone/actions/workflows/gui.yml)
+[![GUI v2026.12.17](https://img.shields.io/badge/GUI-v2026.12.17-8b5cf6?style=for-the-badge&logo=electron&logoColor=white&labelColor=4c1d95)](CHANGELOG.md)
+[![Electron 45.7](https://img.shields.io/badge/Electron-45.7-fe7d37?style=for-the-badge&logo=electron&logoColor=white&labelColor=7a3e00)](package.json)
+[![TypeScript 5.9](https://img.shields.io/badge/TypeScript-5.9-3178c6?style=for-the-badge&logo=typescript&logoColor=white&labelColor=1e3a8a)](server/package.json)
+[![Node >= 20](https://img.shields.io/badge/Node-%3E%3D20-339933?style=for-the-badge&logo=node.js&logoColor=white&labelColor=14532d)](package.json)
+[![Plataformas](https://img.shields.io/badge/Plataformas-macOS%20%7C%20Windows%20%7C%20Linux-f97316?style=for-the-badge&labelColor=9a3412)](#descargas)
+[![Licencia: GPL-3.0](https://img.shields.io/badge/Licencia-GPL--3.0-0891b2?style=for-the-badge&logo=gnu&logoColor=white&labelColor=0e4f63)](LICENSE.txt)
 
 Descarga música de Deezer desde una aplicación de escritorio. Incluye el
 servidor y la interfaz web en un solo paquete: **no hay que instalar Node ni

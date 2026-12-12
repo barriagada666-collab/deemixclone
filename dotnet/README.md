@@ -1,10 +1,10 @@
 # DeemixClone
 
-[![.NET 11](https://img.shields.io/badge/.NET-11.0-512bd4?style=for-the-badge&logo=dotnet&logoColor=white)](global.json)
-[![Versión v1.3.1](https://img.shields.io/badge/Versi%C3%B3n-v1.3.1-2ea44f?style=for-the-badge&logo=github&logoColor=white)](../CHANGELOG.md)
-[![Avalonia 12.2.1](https://img.shields.io/badge/Avalonia-12.2.1-8173e5?style=for-the-badge&logo=dotnet&logoColor=white)](src/DeemixClone.UI/DeemixClone.UI.csproj)
-[![Pruebas: xUnit](https://img.shields.io/badge/Pruebas-xUnit%202.9.3-4c8da2?style=for-the-badge&logo=dotnet&logoColor=white)](tests/DeemixClone.Core.Tests/DeemixClone.Core.Tests.csproj)
-[![CI .NET](https://github.com/barriagada666-collab/deemixclone/actions/workflows/net11.yml/badge.svg?branch=main)](https://github.com/barriagada666-collab/deemixclone/actions/workflows/net11.yml)
+[![.NET 11](https://img.shields.io/badge/.NET-11.0-512bd4?style=for-the-badge&logo=dotnet&logoColor=white&labelColor=2d1b69)](global.json)
+[![Versión v1.3.1](https://img.shields.io/badge/Versi%C3%B3n-v1.3.1-2563eb?style=for-the-badge&logo=github&logoColor=white&labelColor=1e3a8a)](../CHANGELOG.md)
+[![Avalonia 12.2.1](https://img.shields.io/badge/Avalonia-12.2.1-7c3aed?style=for-the-badge&logo=dotnet&logoColor=white&labelColor=4c1d95)](src/DeemixClone.UI/DeemixClone.UI.csproj)
+[![xUnit 2.9.3](https://img.shields.io/badge/xUnit-2.9.3-0d9488?style=for-the-badge&logo=dotnet&logoColor=white&labelColor=115e59)](tests/DeemixClone.Core.Tests/DeemixClone.Core.Tests.csproj)
+[![CI NET](https://img.shields.io/github/actions/workflow/status/barriagada666-collab/deemixclone/net11.yml?branch=main&label=CI%20NET&logo=github&style=for-the-badge&labelColor=24292f)](https://github.com/barriagada666-collab/deemixclone/actions/workflows/net11.yml)
 
 Aplicación de escritorio para descarga y gestión de música, reescrita en **.NET 11** a partir del proyecto original `deemixclone` (React 19 + TypeScript + Vite 8). Esta rama (`migration/net11`) constituye la versión **v1.3.1** y conserva la versión React estable en la rama `backup/react-stable`.
 

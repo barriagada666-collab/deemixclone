@@ -1,7 +1,8 @@
 # Notas de release — deemix-gui v2026.12.17
 
-[![Release v2026.12.17](https://img.shields.io/badge/Release-v2026.12.17-2ea44f?style=for-the-badge&logo=github&logoColor=white)](CHANGELOG.md)
-[![Sin dependencias](https://img.shields.io/badge/Sin%20dependencias-SI-2ea44f?style=for-the-badge)](INSTALLATION.md)
+[![Release v2026.12.17](https://img.shields.io/badge/Release-v2026.12.17-d63384?style=for-the-badge&logo=github&logoColor=white&labelColor=831843)](CHANGELOG.md)
+[![Sin dependencias](https://img.shields.io/badge/Sin%20dependencias-0d9488?style=for-the-badge&labelColor=115e59)](INSTALLATION.md)
+[![SHA256](https://img.shields.io/badge/SHA256-d97706?style=for-the-badge&labelColor=78350f)](#descargas)
 
 Release actual de la GUI completa (Electron + servidor + webui incluidos).
 La réplica .NET 11 / Avalonia se documenta aparte en
