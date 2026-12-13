@@ -1,6 +1,6 @@
-# Notas de release — deemix-gui v2026.12.18
+# Notas de release — deemix-gui v2026.12.19
 
-[![Release v2026.12.18](https://img.shields.io/badge/Release-v2026.12.18-d63384?style=for-the-badge&logo=github&logoColor=white&labelColor=831843)](https://github.com/barriagada666-collab/deemixclone/releases/tag/v2026.12.18)
+[![Release v2026.12.19](https://img.shields.io/badge/Release-v2026.12.19-d63384?style=for-the-badge&logo=github&logoColor=white&labelColor=831843)](https://github.com/barriagada666-collab/deemixclone/releases/tag/v2026.12.19)
 [![Sin dependencias](https://img.shields.io/badge/Sin%20dependencias-0d9488?style=for-the-badge&labelColor=115e59)](INSTALLATION.md)
 [![SHA256](https://img.shields.io/badge/SHA256-d97706?style=for-the-badge&labelColor=78350f)](#descargas)
 
@@ -15,10 +15,10 @@ Todos los archivos llevan el mismo tag y `checksums_sha256.txt`.
 
 | Archivo | Uso |
 | --- | --- |
-| `deemix-gui_v2026.12.18_MACOS_UNIVERSAL.dmg` / `.zip` | Apple Silicon + Intel (`x86_64 arm64`). Sin firmar: clic derecho → Abrir. |
-| `deemix-gui_v2026.12.18_WINDOWS_PORTABLE.exe` + `..._ZERO_DEPENDENCIES.zip` | Portátil, sin instalar ni administrador. |
-| `deemix-gui_v2026.12.18_WINDOWS_SETUP_ZERO_DEPENDENCIES.exe` | Instalador NSIS x64 por usuario, silencioso con `/S`. |
-| `deemix-gui_v2026.12.18_SOURCE.zip` | Código fuente (GUI + webui). |
+| `deemix-gui_v2026.12.19_MACOS_UNIVERSAL.dmg` / `.zip` | Apple Silicon + Intel (`x86_64 arm64`). Sin firmar: clic derecho → Abrir. |
+| `deemix-gui_v2026.12.19_WINDOWS_PORTABLE.exe` + `..._ZERO_DEPENDENCIES.zip` | Portátil, sin instalar ni administrador. |
+| `deemix-gui_v2026.12.19_WINDOWS_SETUP_ZERO_DEPENDENCIES.exe` | Instalador NSIS x64 por usuario, silencioso con `/S`. |
+| `deemix-gui_v2026.12.19_SOURCE.zip` | Código fuente (GUI + webui). |
 | `checksums_sha256.txt` | SHA256 de todos los archivos. |
 
 Verificación: `shasum -a 256 -c checksums_sha256.txt` (macOS/Linux) o
@@ -37,6 +37,8 @@ Verificación: `shasum -a 256 -c checksums_sha256.txt` (macOS/Linux) o
 
 ## Historial reciente
 
+- **v2026.12.19** — re-empaquetado desde `main`: mismos binarios reparados que
+  v2026.12.18, con sello de versión y documentación al día.
 - **v2026.12.18** — Vue 3.5 + Tailwind 3, reparación de i18n/tabs detectada al
   probar la app real, insignias y documentación modernizadas.
 - **v2026.12.17** — corrección del crash `HREF`, enlaces del About actualizados.

@@ -1,5 +1,14 @@
 # Changelog
 
+## v2026.12.19 — 2026-12-13 (regeneración de artefactos)
+
+### Changed
+- Artefactos del release regenerados desde `main` con todas las
+  reparaciones de v2026.12.18 (incluidas las correcciones de i18n, tabs y
+  navegación detectadas probando la app real) y la documentación al día.
+- Sin cambios de código respecto a v2026.12.18: esta release re-empaqueta
+  los mismos binarios verificados con el sello de versión actualizado.
+
 ## v2026.12.18 — 2026-12-13 (Vue 3 + mantenimiento)
 
 ### Changed (webui 2.0.0)
