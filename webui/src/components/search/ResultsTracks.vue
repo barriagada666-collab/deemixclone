@@ -23,13 +23,13 @@
               class="h-12 pb-3"
               colspan="2"
             >
-              {{ $tc('globals.listTabs.title', 1) }}
+              {{ $t('globals.listTabs.title', 1) }}
             </th>
             <th class="h-12 pb-3">
-              {{ $tc('globals.listTabs.artist', 1) }}
+              {{ $t('globals.listTabs.artist', 1) }}
             </th>
             <th class="h-12 pb-3">
-              {{ $tc('globals.listTabs.album', 1) }}
+              {{ $t('globals.listTabs.album', 1) }}
             </th>
             <th class="h-12 pb-3">
               <i class="material-icons">timer</i>
@@ -140,7 +140,7 @@ import { convertDuration } from '@/utils/utils'
 import { formatTitle } from '@/data/search'
 
 export default {
-	components: {
+		components: {
 		BaseLoadingPlaceholder,
 		PreviewControls,
 		ResultsError
@@ -165,6 +165,9 @@ export default {
 			default: false
 		}
 	},
+emits: [
+		'add-to-queue'
+	],
 	computed: {
 		isLoading() {
 			return !this.viewInfo || !this.viewInfo.hasLoaded

@@ -14,7 +14,7 @@
       :data-link="link"
       class="absolute p-0 text-center bg-black border-0 rounded-full opacity-0 download_overlay hover:bg-primary"
       tabindex="0"
-      v-on="$listeners"
+      v-bind="$attrs"
     >
       <i
         class="text-white cursor-pointer material-icons"

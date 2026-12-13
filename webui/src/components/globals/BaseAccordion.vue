@@ -1,7 +1,7 @@
-<template functional>
+<template>
   <details
-    :class="[data.staticClass, { 'with-arrow': props.withArrow }]"
-    :style="data.staticStyle"
+    :class="[$attrs.class, { 'with-arrow': withArrow }]"
+    :style="$attrs.style"
   >
     <summary class="cursor-pointer">
       <slot name="title">
@@ -17,6 +17,7 @@
 
 <script>
 export default {
+	inheritAttrs: false,
 	props: {
 		withArrow: {
 			type: Boolean,

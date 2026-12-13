@@ -1,6 +1,6 @@
 {
 	"name": "deemix-webui",
-	"version": "1.10.0",
+	"version": "2.0.0",
 	"private": true,
 	"engines": {
 		"node": ">=20"
@@ -37,13 +37,13 @@
 		"rollup-plugin-analyzer": "^4.0.0",
 		"rollup-plugin-postcss": "^4.0.2",
 		"rollup-plugin-svg": "^2.0.0",
-		"rollup-plugin-vue": "^4.2.0",
-		"tailwindcss": "^1.9.6",
+		"rollup-plugin-vue": "^6.0.0",
+		"tailwindcss": "^3.4.19",
 		"toastify-js": "^1.12.0",
-		"vue": "^2.7.16",
-		"vue-i18n": "^8.28.2",
-		"vue-router": "^3.6.5",
-		"vuex": "^3.6.2"
+		"vue": "^3.5.24",
+		"vue-i18n": "^11.2.6",
+		"vue-router": "^4.6.3",
+		"vuex": "^4.1.0"
 	},
 	"devDependencies": {
 		"@babel/core": "^7.28.5",
@@ -51,6 +51,7 @@
 		"@types/jest": "^30.0.0",
 		"@typescript-eslint/eslint-plugin": "^8.57.1",
 		"@typescript-eslint/parser": "^8.57.1",
+		"@vue/compiler-sfc": "^3.5.24",
 		"babel-jest": "^30.5.2",
 		"eslint": "^8.57.1",
 		"eslint-config-prettier": "^9.1.2",

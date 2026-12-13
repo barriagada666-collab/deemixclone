@@ -1,5 +1,36 @@
 # Changelog
 
+## Sin publicar — migración del webui a Vue 3 (2026-12-12)
+
+### Changed (webui 2.0.0)
+- Vue 2.7.16 → **Vue 3.5**, vue-router 3 → **4**, vuex 3 → **4**,
+  vue-i18n 8 → **11** (Composition API, `Intl.PluralRules` sustituye la regla
+  manual de pluralización en ruso), rollup-plugin-vue 4 → **6** +
+  `@vue/compiler-sfc`, ESLint con `plugin:vue/vue3-recommended`.
+- Migración de código: `createApp`/`createRouter`/`createWebHistory`/
+  `createStore`/`createI18n`; bus de eventos propio (Vue 3 ya no lo trae) en
+  lugar de `new Vue()` y de `$root.$on/$emit`; `hook:destroyed` → hooks
+  `beforeUnmount`/`onUnmounted`; `$set`/`$delete` → asignación directa;
+  `beforeDestroy` → `beforeUnmount`; `$listeners` → `$attrs`; `.native`
+  eliminado; componentes funcionales convertidos a componentes normales;
+  `$tc` → `$t` con plural; `emits` declarados en 8 componentes.
+
+### Fixed
+- El bundle se generaba como módulo ESM pero se cargaba con `<script>`
+  clásico: sus declaraciones de nivel superior (p. ej. `addEventListener`)
+  sobrescribían globals de `window`. Ahora se carga con `type="module"`.
+- rollup: `vue()` debe ejecutarse antes de `commonjs()`; con el orden
+  inverso los bloques virtuales de los SFC no se compilaban.
+- Claves únicas para las ramas `v-if`/`v-else-if` en Tracklist y `<tbody>`
+  faltante en la tabla de Errors (HTML válido).
+
+### Verified
+- 4/4 suites y 20 tests del webui; build de producción OK; ESLint 0
+  errores y 0 advertencias (vue3-recommended).
+- Prueba real en navegador contra el servidor embebido: la app monta,
+  Home carga datos de Deezer, Settings renderiza, la navegación del router
+  y el cambio de tema funcionan, **sin errores de consola**.
+
 ## Sin publicar — mantenimiento (2026-12-12)
 
 ### Changed

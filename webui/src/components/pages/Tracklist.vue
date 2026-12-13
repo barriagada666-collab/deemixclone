@@ -33,10 +33,10 @@
             <i class="material-icons">music_note</i>
           </th>
           <th>#</th>
-          <th>{{ $tc('globals.listTabs.title', 1) }}</th>
-          <th>{{ $tc('globals.listTabs.artist', 1) }}</th>
+          <th>{{ $t('globals.listTabs.title', 1) }}</th>
+          <th>{{ $t('globals.listTabs.artist', 1) }}</th>
           <th v-if="type === 'playlist'">
-            {{ $tc('globals.listTabs.album', 1) }}
+            {{ $t('globals.listTabs.album', 1) }}
           </th>
           <th>
             <i class="material-icons">timer</i>
@@ -55,7 +55,7 @@
           <template v-for="(track, index) in body">
             <tr
               v-if="track.type === 'track'"
-              :key="index"
+              :key="`track-${index}`"
               @click="selectRow(index, track)"
             >
               <td class="table__cell--x-small table__cell--center">
@@ -138,7 +138,7 @@
             </tr>
             <tr
               v-else-if="track.type == 'disc_separator'"
-              :key="index"
+              :key="`disc-${index}`"
               class="table__row-no-highlight"
               style="opacity: 0.54"
             >
@@ -213,7 +213,7 @@
         class="mr-2 btn btn-primary"
         @click.stop="addToQueue"
       >
-        {{ `${$t('globals.download', { thing: $tc(`globals.listTabs.${type}`, 1) })}` }}
+        {{ `${$t('globals.download', { thing: $t(`globals.listTabs.${type}`, 1) })}` }}
       </button>
       <button
         :data-link="selectedLinks()"
@@ -256,7 +256,7 @@ export default {
 
 		this.loadFromRoute()
 	},
-	beforeDestroy() {
+	beforeUnmount() {
 		// REPAIR: EventBus listeners were never removed; cached instances
 		// accumulated and every navigation re-applied payloads to all of them.
 		EventBus.$off('showAlbum', this.showAlbum)
@@ -283,7 +283,7 @@ export default {
 			// `selected` property is not reactive in Vue 2 — use $set.
 			;(this.body || []).forEach(item => {
 				if (item.type === 'track' || this.type === 'spotifyPlaylist') {
-					this.$set(item, 'selected', e.currentTarget.checked)
+					item['selected'] = e.currentTarget.checked
 				}
 			})
 		},
@@ -321,7 +321,7 @@ export default {
 			this.title = albumTitle
 			this.explicit = explicit_lyrics
 			this.label = albumLabel
-			this.metadata = `${artist?.name || ''} • ${this.$tc('globals.listTabs.trackN', numberOfTracks)}`
+			this.metadata = `${artist?.name || ''} • ${this.$t('globals.listTabs.trackN', numberOfTracks)}`
 			this.release_date = (release_date || '').substring(0, 10)
 			this.image = cover_xl
 
@@ -346,7 +346,7 @@ export default {
 			this.title = playlistTitle
 			this.image = playlistCover
 			this.release_date = (creation_date || '').substring(0, 10)
-			this.metadata = `${this.$t('globals.by', { artist: creator?.name || '' })} • ${this.$tc(
+			this.metadata = `${this.$t('globals.by', { artist: creator?.name || '' })} • ${this.$t(
 				'globals.listTabs.trackN',
 				numberOfTracks
 			)}`
@@ -374,7 +374,7 @@ export default {
 				? images[0].url
 				: 'https://e-cdns-images.dzcdn.net/images/cover/d41d8cd98f00b204e9800998ecf8427e/1000x1000-000000-80-0-0.jpg'
 			this.release_date = ''
-			this.metadata = `${this.$t('globals.by', { artist: owner?.display_name || '' })} • ${this.$tc(
+			this.metadata = `${this.$t('globals.by', { artist: owner?.display_name || '' })} • ${this.$t(
 				'globals.listTabs.trackN',
 				numberOfTracks
 			)}`
@@ -382,7 +382,7 @@ export default {
 			this.body = isEmpty(playlistTracks) ? [] : playlistTracks.map(track => ({ ...track, selected: false }))
 		},
 		selectRow(_, track) {
-			this.$set(track, 'selected', !track.selected)
+			track['selected'] = !track.selected
 		},
 		loadFromRoute() {
 			// REPAIR: consume the router-guard cache (the EventBus emit can

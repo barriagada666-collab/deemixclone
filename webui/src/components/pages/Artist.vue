@@ -29,7 +29,7 @@
         :class="{ active: currentTab === name }"
         @click="currentTab = name"
       >
-        {{ $tc(`globals.listTabs.${name}`, 2) }}
+        {{ $t(`globals.listTabs.${name}`, 2) }}
       </BaseTab>
     </BaseTabs>
 
@@ -94,7 +94,7 @@
                   v-show="currentTab === 'all'"
                   class="block text-xs opacity-50 uppercase-first-letter"
                 >
-                  {{ $tc(`globals.listTabs.${release.releaseType}`) }}
+                  {{ $t(`globals.listTabs.${release.releaseType}`) }}
                 </span>
               </div>
             </td>
@@ -133,7 +133,7 @@
         class="flex items-center btn btn-primary"
         @click.stop="sendAddToQueue(downloadLink+'/'+currentTab)"
       >
-        {{ `${$t('globals.download', { thing: $tc(`globals.listTabs.${currentTab}`, 2) })}` }}<i class="ml-2 material-icons">file_download</i>
+        {{ `${$t('globals.download', { thing: $t(`globals.listTabs.${currentTab}`, 2) })}` }}<i class="ml-2 material-icons">file_download</i>
       </button>
     </footer>
   </div>
@@ -218,13 +218,12 @@ export default defineComponent({
 	},
 	data() {
 		const $t = this.$t.bind(this)
-		const $tc = this.$tc.bind(this)
 
 		return {
 			head: [
-				{ title: $tc('globals.listTabs.title', 1), sortKey: 'releaseTitle' },
+				{ title: $t('globals.listTabs.title', 1), sortKey: 'releaseTitle' },
 				{ title: $t('globals.listTabs.releaseDate'), sortKey: 'releaseDate' },
-				{ title: $tc('globals.listTabs.track', 2), sortKey: 'releaseTracksNumber' },
+				{ title: $t('globals.listTabs.track', 2), sortKey: 'releaseTracksNumber' },
 				// { title: '', width: '32px' }
 				{ title: '', width: null }
 			]

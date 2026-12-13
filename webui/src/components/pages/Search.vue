@@ -112,28 +112,28 @@ export default defineComponent({
 					viewInfo: 'allTab'
 				},
 				{
-					name: root.$i18n.tc('globals.listTabs.track', 2),
+					name: root.$i18n.t('globals.listTabs.track', 2),
 					searchType: 'track',
 					component: ResultsTracks,
 					viewInfo: 'trackTab',
 					formatFunc: formatSingleTrack
 				},
 				{
-					name: root.$i18n.tc('globals.listTabs.album', 2),
+					name: root.$i18n.t('globals.listTabs.album', 2),
 					searchType: 'album',
 					component: ResultsAlbums,
 					viewInfo: 'albumTab',
 					formatFunc: formatAlbums
 				},
 				{
-					name: root.$i18n.tc('globals.listTabs.artist', 2),
+					name: root.$i18n.t('globals.listTabs.artist', 2),
 					searchType: 'artist',
 					component: ResultsArtists,
 					viewInfo: 'artistTab',
 					formatFunc: formatArtist
 				},
 				{
-					name: root.$i18n.tc('globals.listTabs.playlist', 2),
+					name: root.$i18n.t('globals.listTabs.playlist', 2),
 					searchType: 'playlist',
 					component: ResultsPlaylists,
 					viewInfo: 'playlistTab',

@@ -2,7 +2,7 @@
 # 6.0.1, which pinned the whole Nuxt 2 plugin stack).
 ---
 extends:
-  - plugin:vue/recommended
+  - plugin:vue/vue3-recommended
   - plugin:@typescript-eslint/recommended
   # NOTE: plugin:prettier intentionally not extended here; formatting churn
   # on the community translation files outweighs its value for this UI.

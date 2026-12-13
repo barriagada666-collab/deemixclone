@@ -57,7 +57,7 @@
             {{
               $t('globals.by', { artist: release.artistName }) +
                 ' - ' +
-                $tc('globals.listTabs.trackN', release.albumTracks)
+                $t('globals.listTabs.trackN', release.albumTracks)
             }}
           </p>
         </div>
@@ -72,7 +72,7 @@ import CoverContainer from '@components/globals/CoverContainer.vue'
 import ResultsError from '@components/search/ResultsError.vue'
 
 export default {
-	components: {
+		components: {
 		BaseLoadingPlaceholder,
 		CoverContainer,
 		ResultsError
@@ -97,6 +97,9 @@ export default {
 			default: false
 		}
 	},
+emits: [
+		'add-to-queue'
+	],
 	computed: {
 		isLoading() {
 			return !this.viewInfo || !this.viewInfo.hasLoaded

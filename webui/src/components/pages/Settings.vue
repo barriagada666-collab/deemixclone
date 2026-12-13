@@ -1275,7 +1275,7 @@ export default {
 	data() {
 		return {
 			flags,
-			currentLocale: this.$i18n.locale,
+			currentLocale: this.$i18n.locale.value,
 			locales: this.$i18n.availableLocales,
 			settings: {
 				tags: {}
@@ -1394,12 +1394,15 @@ export default {
 			this._unsubscribeFolderSelected = window.api.receive('downloadFolderSelected', this.downloadFolderSelected)
 		}
 
-		this.$on('hook:destroyed', () => {
+		this._removeSettingsListeners = () => {
 			socket.off('updateSettings')
 			socket.off('familyAccounts')
 			// REPAIR: preload subscriptions are now removable — use it.
 			if (typeof this._unsubscribeFolderSelected === 'function') this._unsubscribeFolderSelected()
-		})
+		}
+	},
+	beforeUnmount() {
+		this._removeSettingsListeners?.()
 	},
 	methods: {
 		...mapActions({
@@ -1432,7 +1435,7 @@ export default {
 			toast(this.$t('settings.toasts.ARLcopied'), copied ? 'assignment' : 'error')
 		},
 		changeLocale(newLocale) {
-			this.$i18n.locale = newLocale
+			this.$i18n.locale.value = newLocale
 			this.currentLocale = newLocale
 			localStorage.setItem('locale', newLocale)
 		},
@@ -1466,7 +1469,7 @@ export default {
 			window.api.send('selectDownloadFolder', this.settings.downloadLocation)
 		},
 		downloadFolderSelected(folder) {
-			this.$set(this.settings, 'downloadLocation', folder)
+			this.settings['downloadLocation'] = folder
 		},
 		loadSettings(data) {
 			this.lastSettings = JSON.parse(JSON.stringify(data))

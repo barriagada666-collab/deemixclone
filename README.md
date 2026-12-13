@@ -70,7 +70,7 @@ variable `PORT` (por defecto, 6595).
 | --- | --- |
 | `index.js`, `preload.js` | Proceso principal de Electron y puente preload. |
 | `server/` | Servidor deemix embebido (TypeScript/Express). |
-| `webui/` | Interfaz web de Vue 2.7 incluida. |
+| `webui/` | Interfaz web de Vue 3.5 incluida. |
 | `dotnet/` | Réplica en .NET 11 / Avalonia. |
 | `scripts/` | Versionado y empaquetado. |
 
