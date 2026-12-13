@@ -15,8 +15,10 @@ variables:
 
 .yarn-cache: &yarn-cache
   cache:
+    # GitLab admite como máximo 2 archivos en la clave de caché.
     key:
-      files: [yarn.lock, server/yarn.lock, webui/yarn.lock]
+      prefix: yarn
+      files: [yarn.lock, server/yarn.lock]
     paths:
       - .yarn-cache/
       - node_modules/
