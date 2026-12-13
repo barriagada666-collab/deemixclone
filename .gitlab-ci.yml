@@ -6,15 +6,35 @@
 #    with electron-builder `compression: maximum` (+ ULFO dmg on macOS).
 stages: [test, build]
 
+default:
+  interruptible: true
+
 variables:
-  GIT_SUBMODULE_STRATEGY: recursive
+  # Caché de yarn en el propio proyecto (GitLab la conserva por lockfile).
+  YARN_CACHE_FOLDER: "$CI_PROJECT_DIR/.yarn-cache"
+
+.yarn-cache: &yarn-cache
+  cache:
+    key:
+      files: [yarn.lock, server/yarn.lock, webui/yarn.lock]
+    paths:
+      - .yarn-cache/
+      - node_modules/
+      - server/node_modules/
+      - webui/node_modules/
+
+.node-setup: &node-setup
+  - corepack enable
+  - yarn install --network-concurrency 4
+  - yarn --cwd server install --network-concurrency 4
+  - yarn --cwd webui install --network-concurrency 4
 
 test:linux:
   stage: test
   image: node:22-bookworm
+  <<: *yarn-cache
   script:
-    - corepack enable
-    - yarn install-all-dev --network-concurrency 4
+    - *node-setup
     - yarn --cwd server build
     - yarn --cwd server tsc-check || npx --prefix server tsc --noEmit -p server/tsconfig.json
     - yarn --cwd server test
@@ -28,9 +48,11 @@ test:linux:
 build:server-binaries:
   stage: build
   image: node:22-bookworm
+  <<: *yarn-cache
+  rules:
+    - if: $CI_COMMIT_TAG
   script:
-    - corepack enable
-    - yarn install-all-dev --network-concurrency 4
+    - *node-setup
     - yarn dist-server
   artifacts:
     name: deemix-server-binaries-$CI_COMMIT_SHORT_SHA
@@ -40,42 +62,50 @@ build:server-binaries:
 build:electron-linux:
   stage: build
   image: node:22-bookworm
+  <<: *yarn-cache
+  rules:
+    - if: $CI_COMMIT_TAG
   script:
-    - corepack enable
     - apt-get update && apt-get install -y --no-install-recommends fakeroot rpm
-    - yarn install-all-dev --network-concurrency 4
+    - *node-setup
     - yarn dist
   artifacts:
     name: deemix-gui-linux-$CI_COMMIT_SHORT_SHA
     expire_in: 1 month
     paths: [dist/]
 
-# Windows portable single exe. Runs on GitLab SaaS Windows runners; on macOS
-# this same command needs Wine for the NSIS stub (see README).
+# Windows portable single exe. Runs on GitLab SaaS Windows runners.
+# corepack hace falta porque el runner no trae yarn instalado.
 build:electron-windows-portable:
   stage: build
   tags: [saas-windows-medium-amd64]
+  # Depende de infraestructura externa (runner SaaS): no debe romper el pipeline.
+  allow_failure: true
+  rules:
+    - if: $CI_COMMIT_TAG
   script:
+    - corepack enable
     - yarn install-all-dev
     - yarn dist-win-portable
   artifacts:
     name: deemix-gui-windows-portable-$CI_COMMIT_SHORT_SHA
     expire_in: 1 month
     paths: [dist/]
-  rules:
-    - if: $CI_COMMIT_TAG
 
 # Universal (x64+arm64) .app in an ULFO-compressed dmg. GitLab SaaS has no
 # macOS runners: assign a self-hosted macOS runner with tag `macos`.
+# Mientras no exista, el job se marca allow_failure y el pipeline no falla.
 build:electron-mac-universal:
   stage: build
   tags: [macos]
+  allow_failure: true
+  rules:
+    - if: $CI_COMMIT_TAG
   script:
+    - corepack enable
     - yarn install-all-dev
     - yarn dist-mac-universal
   artifacts:
     name: deemix-gui-mac-universal-$CI_COMMIT_SHORT_SHA
     expire_in: 1 month
     paths: [dist/]
-  rules:
-    - if: $CI_COMMIT_TAG
