@@ -66,7 +66,7 @@ async function startApp() {
 		const accountNum = localStorage.getItem('accountNum')
 
 		async function login(arl, accountNum) {
-			toast(i18n.t('toasts.loggingIn'), 'loading', false, 'login-toast')
+			toast(i18n.global.t('toasts.loggingIn'), 'loading', false, 'login-toast')
 			arl = arl.trim()
 			const child = parseInt(accountNum, 10) || 0
 
@@ -104,19 +104,19 @@ async function startApp() {
 	}
 
 	if (connectResponse.checkForUpdates) {
-		toast(i18n.t('toasts.checkingUpdates'), 'loading', false, 'updates-toast')
+		toast(i18n.global.t('toasts.checkingUpdates'), 'loading', false, 'updates-toast')
 		try {
 			const updates = await fetchData('checkForUpdates')
 			await store.dispatch('setUpdateInfo', updates).catch(console.error)
 			if (updates.updateAvailable) {
-				toast(i18n.t('toasts.updateAvailable'), 'browser_updated', true, 'updates-toast')
+				toast(i18n.global.t('toasts.updateAvailable'), 'browser_updated', true, 'updates-toast')
 			} else {
-				toast(i18n.t('toasts.noUpdateAvailable'), 'done', true, 'updates-toast')
+				toast(i18n.global.t('toasts.noUpdateAvailable'), 'done', true, 'updates-toast')
 			}
 		} catch (error) {
 			// REPAIR: always dismiss the loading toast, even on failure.
 			console.error(error)
-			toast(i18n.t('toasts.noUpdateAvailable'), 'error', true, 'updates-toast')
+			toast(i18n.global.t('toasts.noUpdateAvailable'), 'error', true, 'updates-toast')
 		}
 	}
 }
@@ -196,24 +196,24 @@ function loggedIn(data) {
 		case 1:
 		case 3:
 			// Login ok
-			toast(i18n.t('toasts.loggedIn'), 'done', true, 'login-toast')
+			toast(i18n.global.t('toasts.loggedIn'), 'done', true, 'login-toast')
 
 			store.dispatch('login', data)
 			break
 		case 2:
 			// Already logged in
-			toast(i18n.t('toasts.alreadyLogged'), 'done', true, 'login-toast')
+			toast(i18n.global.t('toasts.alreadyLogged'), 'done', true, 'login-toast')
 
 			store.dispatch('setUser', user)
 			break
 		case 0:
 			// Login failed
-			toast(i18n.t('toasts.loginFailed'), 'close', true, 'login-toast')
+			toast(i18n.global.t('toasts.loginFailed'), 'close', true, 'login-toast')
 
 			store.dispatch('removeARL')
 			break
 		case -1:
-			toast(i18n.t('toasts.deezerNotAvailable'), 'close', true, 'login-toast')
+			toast(i18n.global.t('toasts.deezerNotAvailable'), 'close', true, 'login-toast')
 
 		// TODO
 		// $('#open_login_prompt').show()
@@ -230,28 +230,28 @@ function loggedIn(data) {
 // converting/toast) removed — nothing in the server emits those keys.
 
 socket.on('cancellingCurrentItem', function (uuid) {
-	toast(i18n.t('toasts.cancellingCurrentItem'), 'loading', false, 'cancelling_' + uuid)
+	toast(i18n.global.t('toasts.cancellingCurrentItem'), 'loading', false, 'cancelling_' + uuid)
 })
 
 socket.on('currentItemCancelled', function (uuid) {
-	toast(i18n.t('toasts.currentItemCancelled'), 'done', true, 'cancelling_' + uuid)
+	toast(i18n.global.t('toasts.currentItemCancelled'), 'done', true, 'cancelling_' + uuid)
 })
 
 socket.on('startAddingArtist', function (data) {
 	if (!data) return
-	toast(i18n.t('toasts.startAddingArtist', { artist: data.name }), 'loading', false, 'artist_' + data.id)
+	toast(i18n.global.t('toasts.startAddingArtist', { artist: data.name }), 'loading', false, 'artist_' + data.id)
 })
 
 socket.on('finishAddingArtist', function (data) {
 	if (!data) return
-	toast(i18n.t('toasts.finishAddingArtist', { artist: data.name }), 'done', true, 'artist_' + data.id)
+	toast(i18n.global.t('toasts.finishAddingArtist', { artist: data.name }), 'done', true, 'artist_' + data.id)
 })
 
 socket.on('queueError', function (queueItem) {
 	if (!queueItem) return
-	const label = queueItem.link || i18n.t('globals.empty') || 'Error'
+	const label = queueItem.link || i18n.global.t('globals.empty') || 'Error'
 	if (queueItem.errid) {
-		toast(label + ' - ' + i18n.t(`errors.ids.${queueItem.errid}`), 'error')
+		toast(label + ' - ' + i18n.global.t(`errors.ids.${queueItem.errid}`), 'error')
 	} else {
 		toast(label + ' - ' + (queueItem.error || 'Unknown error'), 'error')
 	}
@@ -259,11 +259,11 @@ socket.on('queueError', function (queueItem) {
 
 socket.on('alreadyInQueue', function (data) {
 	if (!data) return
-	toast(i18n.t('toasts.alreadyInQueue', { item: data.title }), 'playlist_add_check')
+	toast(i18n.global.t('toasts.alreadyInQueue', { item: data.title }), 'playlist_add_check')
 })
 
 socket.on('queueErrorNotLoggedIn', function () {
-	toast(i18n.t('toasts.loginNeededToDownload'), 'report')
+	toast(i18n.global.t('toasts.loginNeededToDownload'), 'report')
 })
 const bitrateLabels = {
 	15: '360 HQ',
@@ -276,17 +276,17 @@ const bitrateLabels = {
 	0: 'MP3'
 }
 socket.on('queueErrorCantStream', function (bitrate) {
-	toast(i18n.t('toasts.queueErrorCantStream', {bitrate: bitrateLabels[bitrate]}), 'report')
+	toast(i18n.global.t('toasts.queueErrorCantStream', {bitrate: bitrateLabels[bitrate]}), 'report')
 })
 
 socket.on('startGeneratingItems', function (data) {
 	if (!data) return
-	toast(i18n.t('toasts.startGeneratingItems', { n: data.total }), 'loading', false, 'batch_' + data.uuid)
+	toast(i18n.global.t('toasts.startGeneratingItems', { n: data.total }), 'loading', false, 'batch_' + data.uuid)
 })
 
 socket.on('finishGeneratingItems', function (data) {
 	if (!data) return
-	toast(i18n.t('toasts.finishGeneratingItems', { n: data.total }), 'done', true, 'batch_' + data.uuid)
+	toast(i18n.global.t('toasts.finishGeneratingItems', { n: data.total }), 'done', true, 'batch_' + data.uuid)
 })
 window.addEventListener('deemix:toast', event => {
 	const { msg, icon } = event.detail || {}

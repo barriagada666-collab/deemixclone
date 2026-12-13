@@ -1,8 +1,8 @@
 /* eslint-disable vue/one-component-per-file */
-import { defineComponent } from 'vue'
+import { defineComponent, h } from 'vue'
 
-// https://vuejs.org/v2/guide/render-function.html
-// https://vuejs.org/v2/guide/render-function.html#createElement-Arguments
+// API de render de Vue 3: h(tag, props, children). `ctx.data` de Vue 2 ya no
+// existe; los attrs, clases, estilo y listeners llegan planos en `props`.
 
 function isActiveClass(value) {
 	if (!value) return false
@@ -14,43 +14,35 @@ function isActiveClass(value) {
 
 export const BaseTab = defineComponent({
 	name: 'BaseTab',
-	functional: true,
-	render(h, ctx) {
-		// REPAIR: forward attrs/style too (previously dropped silently) and
-		// expose tab semantics for assistive technology.
-		const data = { ...ctx.data }
-		data.attrs = { ...(ctx.data.attrs || {}), role: 'tab' }
-		data.attrs['aria-selected'] = isActiveClass(ctx.data.class) ? 'true' : 'false'
-		data.style = ctx.data.style
-
-		return h(
-			'li',
-			{
-				...data,
-				class: [ctx.data.class, 'section-tabs__tab', 'uppercase-first-letter'],
-				on: ctx.data.on
-			},
-			ctx.slots().default
-		)
+	inheritAttrs: false,
+	setup(_props, { attrs, slots }) {
+		return () =>
+			h(
+				'li',
+				{
+					...attrs,
+					role: 'tab',
+					'aria-selected': isActiveClass(attrs.class) ? 'true' : 'false',
+					class: [attrs.class, 'section-tabs__tab', 'uppercase-first-letter']
+				},
+				slots.default?.()
+			)
 	}
 })
 
 export const BaseTabs = defineComponent({
 	name: 'BaseTabs',
-	functional: true,
-	render(h, ctx) {
-		const data = { ...ctx.data }
-		data.attrs = { ...(ctx.data.attrs || {}), role: 'tablist' }
-		data.style = ctx.data.style
-
-		return h(
-			'ul',
-			{
-				...data,
-				class: [ctx.data.class, 'my-8', 'section-tabs'],
-				on: ctx.data.on
-			},
-			ctx.slots().default
-		)
+	inheritAttrs: false,
+	setup(_props, { attrs, slots }) {
+		return () =>
+			h(
+				'ul',
+				{
+					...attrs,
+					role: 'tablist',
+					class: [attrs.class, 'my-8', 'section-tabs']
+				},
+				slots.default?.()
+			)
 	}
 })

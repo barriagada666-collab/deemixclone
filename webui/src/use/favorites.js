@@ -36,7 +36,7 @@ const setSpotifyPlaylists = response => {
 				store.dispatch('setSpotifyStatus', SPOTIFY_STATUS.DISABLED).catch(console.error)
 				break
 			case 'wrongSpotifyUsername':
-				toast(i18n.t('toasts.wrongSpotifyUsername', { username: response.username }), 'person_off')
+				toast(i18n.global.t('toasts.wrongSpotifyUsername', { username: response.username }), 'person_off')
 				break
 			default:
 				break

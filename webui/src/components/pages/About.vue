@@ -23,9 +23,9 @@
         <span>{{ current || $t('about.updates.versionNotAvailable') }}</span>
       </li>
       <li>{{ $t('about.updates.deemixVersion') }}: {{ deemixVersion }}</li>
-      <i18n
+      <i18n-t
         v-if="updateAvailable && latest"
-        path="about.updates.updateAvailable"
+        keypath="about.updates.updateAvailable"
         tag="li"
       >
         <template #version>
@@ -34,14 +34,14 @@
             target="_blank"
           >{{ latest }}</a>
         </template>
-      </i18n>
+      </i18n-t>
     </ul>
 
     <ul>
       <li v-html="$t('about.usesLibrary')" />
       <li v-html="$t('about.thanks')" />
-      <i18n
-        path="about.upToDate.text"
+      <i18n-t
+        keypath="about.upToDate.text"
         tag="li"
       >
         <template #newsChannel>
@@ -50,7 +50,7 @@
             target="_blank"
           >{{ $t('about.upToDate.newsChannel') }}</a>
         </template>
-      </i18n>
+      </i18n-t>
     </ul>
 
     <h2>{{ $t('about.titles.usefulLinks') }}</h2>
@@ -100,8 +100,8 @@
       </span>
     </h2>
     <ul>
-      <i18n
-        path="about.questions.text"
+      <i18n-t
+        keypath="about.questions.text"
         tag="li"
       >
         <template #subreddit>
@@ -110,7 +110,7 @@
             target="_blank"
           >{{ $t('about.questions.subreddit') }}</a>
         </template>
-      </i18n>
+      </i18n-t>
       <li>
         {{ $t('about.beforeReporting') }}
       </li>
@@ -128,25 +128,25 @@
       </span>
     </h2>
     <ul>
-      <i18n
-        path="about.newUI.text"
+      <i18n-t
+        keypath="about.newUI.text"
         tag="li"
       >
         <template #repo>
           <span>{{ $t('about.newUI.repo') }}</span>
         </template>
-      </i18n>
+      </i18n-t>
       <li>
         {{ $t('about.acceptFeatures') }}
       </li>
-      <i18n
-        path="about.contributeWebUI.text"
+      <i18n-t
+        keypath="about.contributeWebUI.text"
         tag="li"
       >
         <template #webui>
           <span>{{ $t('about.contributeWebUI.webui') }}</span>
         </template>
-      </i18n>
+      </i18n-t>
       <li>
         {{ $t('about.otherLanguages') }}
       </li>
@@ -192,8 +192,8 @@
         >
       </a>
     </p>
-    <i18n
-      path="about.lincensedUnder.text"
+    <i18n-t
+      keypath="about.lincensedUnder.text"
       tag="p"
     >
       <template #gpl3>
@@ -205,7 +205,7 @@
           $t('about.lincensedUnder.gpl3')
         }}</a>
       </template>
-    </i18n>
+    </i18n-t>
   </div>
 </template>
 

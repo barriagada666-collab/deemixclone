@@ -64,6 +64,16 @@ function isSafeExternalUrl(rawUrl) {
 	}
 }
 
+// Origin comparison, not a string prefix: "http://127.0.0.1:6595.evil.com"
+// starts with the server origin but is a different site.
+function isServerUrl(rawUrl) {
+	try {
+		return new URL(rawUrl).origin === new URL(SERVER_ORIGIN).origin
+	} catch {
+		return false
+	}
+}
+
 let win = null
 const windowState = new WindowStateManager('mainWindow', {
 	defaultWidth: 1100,
@@ -120,7 +130,7 @@ function createWindow() {
 	// (top-level navigation to arbitrary sites / local files is blocked;
 	// SPA route changes are same-origin and unaffected).
 	win.webContents.on('will-navigate', (event, url) => {
-		if (!url.startsWith(SERVER_ORIGIN)) {
+		if (!isServerUrl(url)) {
 			event.preventDefault()
 			if (isSafeExternalUrl(url)) shell.openExternal(url)
 		}

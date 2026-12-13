@@ -22,8 +22,8 @@
           class="w-32 h-32 rounded-full"
         >
         <div class="user_info">
-          <i18n
-            path="settings.login.loggedIn"
+          <i18n-t
+            keypath="settings.login.loggedIn"
             tag="p"
           >
             <template #username>
@@ -32,7 +32,7 @@
                 ref="username"
               >{{ user.name || 'not logged' }}</strong>
             </template>
-          </i18n>
+          </i18n-t>
           <p>{{ userLicense }} | {{ user.country }}</p>
 
           <button
@@ -1275,7 +1275,7 @@ export default {
 	data() {
 		return {
 			flags,
-			currentLocale: this.$i18n.locale.value,
+			currentLocale: this.$i18n.locale,
 			locales: this.$i18n.availableLocales,
 			settings: {
 				tags: {}
@@ -1435,7 +1435,7 @@ export default {
 			toast(this.$t('settings.toasts.ARLcopied'), copied ? 'assignment' : 'error')
 		},
 		changeLocale(newLocale) {
-			this.$i18n.locale.value = newLocale
+			this.$i18n.locale = newLocale
 			this.currentLocale = newLocale
 			localStorage.setItem('locale', newLocale)
 		},

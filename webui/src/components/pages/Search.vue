@@ -48,6 +48,7 @@ import ResultsPlaylists from '@components/search/ResultsPlaylists.vue'
 import ResultsTracks from '@components/search/ResultsTracks.vue'
 import { BaseTabs, BaseTab } from '@components/globals/BaseTabs'
 import { sendAddToQueue } from '@/utils/downloads'
+import i18n from '@/plugins/i18n'
 import { numberWithDots, convertDuration } from '@/utils/utils'
 
 import { formatSingleTrack, formatAlbums, formatArtist, formatPlaylist } from '@/data/search'
@@ -106,34 +107,34 @@ export default defineComponent({
 			},
 			tabs: [
 				{
-					name: root.$i18n.t('globals.listTabs.all'),
+					name: i18n.global.t('globals.listTabs.all'),
 					searchType: 'all',
 					component: ResultsAll,
 					viewInfo: 'allTab'
 				},
 				{
-					name: root.$i18n.t('globals.listTabs.track', 2),
+					name: i18n.global.t('globals.listTabs.track', 2),
 					searchType: 'track',
 					component: ResultsTracks,
 					viewInfo: 'trackTab',
 					formatFunc: formatSingleTrack
 				},
 				{
-					name: root.$i18n.t('globals.listTabs.album', 2),
+					name: i18n.global.t('globals.listTabs.album', 2),
 					searchType: 'album',
 					component: ResultsAlbums,
 					viewInfo: 'albumTab',
 					formatFunc: formatAlbums
 				},
 				{
-					name: root.$i18n.t('globals.listTabs.artist', 2),
+					name: i18n.global.t('globals.listTabs.artist', 2),
 					searchType: 'artist',
 					component: ResultsArtists,
 					viewInfo: 'artistTab',
 					formatFunc: formatArtist
 				},
 				{
-					name: root.$i18n.t('globals.listTabs.playlist', 2),
+					name: i18n.global.t('globals.listTabs.playlist', 2),
 					searchType: 'playlist',
 					component: ResultsPlaylists,
 					viewInfo: 'playlistTab',

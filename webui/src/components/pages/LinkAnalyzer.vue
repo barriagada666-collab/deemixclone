@@ -48,8 +48,8 @@
             v-if="type === 'track'"
             class="m-0 mb-3 text-lg"
           >
-            <i18n
-              path="globals.by"
+            <i18n-t
+              keypath="globals.by"
               tag="span"
             >
               <template #artist>
@@ -69,10 +69,10 @@
                   }}</span>
                 </router-link>
               </template>
-            </i18n>
+            </i18n-t>
             •
-            <i18n
-              path="globals.in"
+            <i18n-t
+              keypath="globals.in"
               tag="span"
             >
               <template #album>
@@ -89,14 +89,14 @@
                   >{{ data.album.title }}</span>
                 </router-link>
               </template>
-            </i18n>
+            </i18n-t>
           </h2>
           <h2
             v-else-if="type === 'album'"
             class="m-0 mb-3 text-lg"
           >
-            <i18n
-              path="globals.by"
+            <i18n-t
+              keypath="globals.by"
               tag="span"
             >
               <template #artist>
@@ -113,7 +113,7 @@
                   >{{ data.artist.name }}</span>
                 </router-link>
               </template>
-            </i18n>
+            </i18n-t>
             {{ ` • ${$t('globals.listTabs.trackN', data.nb_tracks)}` }}
           </h2>
         </div>

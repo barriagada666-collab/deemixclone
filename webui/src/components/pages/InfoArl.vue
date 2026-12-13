@@ -40,8 +40,8 @@
       <li>{{ $t('settings.login.arl.howTo.commonSteps.lastStep') }}</li>
     </ul>
 
-    <i18n
-      path="settings.login.arl.howTo.chromeSteps.videoGuide.text"
+    <i18n-t
+      keypath="settings.login.arl.howTo.chromeSteps.videoGuide.text"
       tag="p"
       class="mb-2 text-base"
     >
@@ -51,7 +51,7 @@
           target="_blank"
         >{{ $t('settings.login.arl.howTo.chromeSteps.videoGuide.link') }}</a>
       </template>
-    </i18n>
+    </i18n-t>
 
     <h3 class="mt-6 text-3xl">
       {{ $t('settings.login.arl.howTo.firefoxSteps.title') }}

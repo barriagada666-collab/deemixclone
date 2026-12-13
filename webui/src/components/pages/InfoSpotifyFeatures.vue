@@ -15,8 +15,8 @@
     <h2 class="mt-6 text-3xl">
       {{ $t('settings.spotify.howTo.clientSecretQuestion.title') }}
     </h2>
-    <i18n
-      path="settings.spotify.howTo.clientSecretQuestion.step1.text"
+    <i18n-t
+      keypath="settings.spotify.howTo.clientSecretQuestion.step1.text"
       tag="p"
       class="mb-4 text-base"
     >
@@ -26,7 +26,7 @@
           target="_blank"
         >{{ $t('settings.spotify.howTo.clientSecretQuestion.step1.spotifyDevelopersDashboard') }}</a>
       </template>
-    </i18n>
+    </i18n-t>
     <p class="mb-4 text-base">
       {{ $t('settings.spotify.howTo.clientSecretQuestion.step2.text') }}<br>
       <img
@@ -55,8 +55,8 @@
     <h2 class="mt-6 text-3xl">
       {{ $t('settings.spotify.howTo.usernameQuestion.title') }}
     </h2>
-    <i18n
-      path="settings.spotify.howTo.usernameQuestion.step1.text"
+    <i18n-t
+      keypath="settings.spotify.howTo.usernameQuestion.step1.text"
       tag="p"
       class="mb-4 text-base"
     >
@@ -66,7 +66,7 @@
           target="_blank"
         >{{ $t('settings.spotify.howTo.usernameQuestion.step1.overviewPage') }}</a>
       </template>
-    </i18n>
+    </i18n-t>
   </div>
 </template>
 
