@@ -45,7 +45,6 @@
 	--table-highlight: hsl(257, 66%, 27%);
 }
 
-@layer base {
 	input[type='text'],
 	input[type='password'],
 	input[type='number'],
@@ -98,4 +97,3 @@
 	a {
 		color: dodgerblue;
 	}
-}

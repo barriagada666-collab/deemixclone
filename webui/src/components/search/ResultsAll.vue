@@ -26,7 +26,7 @@
             }"
             @click="section !== 'TOP_RESULT' && $emit('change-search-tab', section)"
           >
-            {{ $tc(`globals.listTabs.${section.toLowerCase()}`, 2) }}
+            {{ $t(`globals.listTabs.${section.toLowerCase()}`, 2) }}
           </h2>
 
           <TopResult
@@ -78,7 +78,7 @@ import { formatSingleTrack, formatAlbums, formatArtist, formatPlaylist } from '@
 import { standardizeData } from '@/data/standardize'
 
 export default {
-	components: {
+		components: {
 		TopResult,
 		ResultsTracks,
 		ResultsAlbums,
@@ -92,6 +92,10 @@ export default {
 			required: true
 		}
 	},
+emits: [
+		'change-search-tab',
+		'add-to-queue'
+	],
 	computed: {
 		thereAreResults() {
 			const areInfosLoaded = !!this.viewInfo

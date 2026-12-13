@@ -47,7 +47,7 @@
 
           <p class="secondary-text">
             {{
-              `${$t('globals.by', { artist: playlist.artistName })} - ${$tc(
+              `${$t('globals.by', { artist: playlist.artistName })} - ${$t(
                 'globals.listTabs.trackN',
                 playlist.playlistTracksNumber
               )}`
@@ -65,7 +65,7 @@ import CoverContainer from '@components/globals/CoverContainer.vue'
 import ResultsError from '@components/search/ResultsError.vue'
 
 export default {
-	components: {
+		components: {
 		BaseLoadingPlaceholder,
 		CoverContainer,
 		ResultsError
@@ -90,6 +90,9 @@ export default {
 			default: false
 		}
 	},
+emits: [
+		'add-to-queue'
+	],
 	computed: {
 		isLoading() {
 			return !this.viewInfo || !this.viewInfo.hasLoaded

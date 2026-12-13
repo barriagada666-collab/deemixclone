@@ -1,24 +1,15 @@
 const defaultTheme = require('tailwindcss/defaultTheme')
 
 module.exports = {
-	future: {
-		removeDeprecatedGapUtilities: true,
-		purgeLayersByDefault: true
-	},
-	purge: {
-		// https://medium.com/@kyis/vue-tailwind-purgecss-the-right-way-c70d04461475
-		content: [`./public/**/*.html`, `./public/**/*.ejs`, `./src/**/*.vue`, `./src/**/*.js`],
-		defaultExtractor(content) {
-			const contentWithoutStyleBlocks = content.replace(/<style[^]+?<\/style>/gi, '')
-			return contentWithoutStyleBlocks.match(/[A-Za-z0-9-_/:]*[A-Za-z0-9-_/]+/g) || []
-		},
-		whitelist: [],
-		whitelistPatterns: [
-			/-(leave|enter|appear)(|-(to|from|active))$/,
-			/^(?!(|.*?:)cursor-move).+-move$/,
-			/^router-link(|-exact)-active$/
-		]
-	},
+	content: [
+		'./public/**/*.html',
+		'./public/**/*.ejs',
+		'./src/**/*.vue',
+		'./src/**/*.js'
+	],
+	// Sin safelist: no hay clases Tailwind construidas dinámicamente; las clases
+	// de transición y router-link son CSS propio, no utilidades que Tailwind genere.
+	safelist: [],
 	theme: {
 		extend: {
 			colors: {
@@ -50,12 +41,6 @@ module.exports = {
 				sans: ['Open Sans', ...defaultTheme.fontFamily.sans]
 			}
 		}
-	},
-	variants: {
-		textColor: ({ after }) => after(['group-hover']),
-		margin: ({ before }) => before(['first']),
-		borderWidth: ['responsive', 'first', 'hover', 'focus'],
-		cursor: ['responsive', 'hover']
 	},
 	corePlugins: {
 		preflight: false

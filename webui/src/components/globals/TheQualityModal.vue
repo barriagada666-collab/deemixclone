@@ -53,6 +53,7 @@
 
 <script>
 import { sendAddToQueue } from '@/utils/downloads'
+import EventBus from '@/utils/EventBus'
 
 export default {
 	data: () => ({
@@ -61,12 +62,12 @@ export default {
 		closeTimer: null
 	}),
 	mounted() {
-		this.$root.$on('QualityModal:open', this.openModal)
+		EventBus.$on('QualityModal:open', this.openModal)
 		this.$refs.modal.addEventListener('animationend', this.handleAnimationEnd)
 		document.addEventListener('keydown', this.onKeydown)
 	},
-	beforeDestroy() {
-		this.$root.$off('QualityModal:open', this.openModal)
+	beforeUnmount() {
+		EventBus.$off('QualityModal:open', this.openModal)
 		this.$refs.modal?.removeEventListener('animationend', this.handleAnimationEnd)
 		document.removeEventListener('keydown', this.onKeydown)
 		this.clearCloseTimer()

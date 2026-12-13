@@ -54,7 +54,7 @@ export default {
 		EventBus.$on('trackPreview:previewMouseEnter', this.previewMouseEnter)
 		EventBus.$on('trackPreview:previewMouseLeave', this.previewMouseLeave)
 	},
-	beforeDestroy() {
+	beforeUnmount() {
 		if (typeof this._unregisterGuard === 'function') this._unregisterGuard()
 		EventBus.$off('trackPreview:playPausePreview', this.playPausePreview)
 		EventBus.$off('trackPreview:previewMouseEnter', this.previewMouseEnter)

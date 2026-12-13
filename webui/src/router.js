@@ -1,5 +1,4 @@
-import Vue from 'vue'
-import VueRouter from 'vue-router'
+import { createRouter, createWebHistory } from 'vue-router'
 
 // Pages
 import About from '@components/pages/About.vue'
@@ -18,8 +17,6 @@ import Tracklist from '@components/pages/Tracklist.vue'
 import { fetchData } from '@/utils/api'
 import { setTracklistCache } from '@/data/tracklistCache'
 import EventBus from '@/utils/EventBus'
-
-Vue.use(VueRouter)
 
 const routes = [
 	{
@@ -114,17 +111,16 @@ const routes = [
 	},
 	// 404 client side
 	{
-		path: '*',
+		path: '/:pathMatch(.*)*',
 		component: Home
 	}
 ]
 
-const router = new VueRouter({
-	mode: 'history',
-	base: location.base,
+const router = createRouter({
+	history: createWebHistory(location.base),
 	routes,
 	scrollBehavior() {
-		return { x: 0, y: 0 }
+		return { left: 0, top: 0 }
 	}
 })
 

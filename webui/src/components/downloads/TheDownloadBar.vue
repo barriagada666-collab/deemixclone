@@ -140,9 +140,9 @@ export default {
 
 		document.addEventListener('keyup', checkIfToggleBar)
 
-		this.$on('hook:destroyed', () => {
+		this._removeToggleBarListener = () => {
 			document.removeEventListener('keyup', checkIfToggleBar)
-		})
+		}
 	},
 	mounted() {
 		socket.on('startDownload', this.startDownload)
@@ -171,7 +171,8 @@ export default {
 		document.addEventListener('mouseup', this.onMouseUp)
 		window.addEventListener('beforeunload', this.onBeforeUnload)
 	},
-	beforeDestroy() {
+	beforeUnmount() {
+		this._removeToggleBarListener?.()
 		// REPAIR: every listener registered in mounted() is removed here
 		// (socket singleton handlers previously accumulated forever).
 		socket.off('startDownload', this.startDownload)
@@ -280,8 +281,8 @@ export default {
 			queueItem.errors = queueItem.errors || []
 
 			// * Here we have only queueItem objects
-			this.$set(queueItem, 'current', current)
-			this.$set(this.queueList, queueItem.uuid, queueItem)
+			queueItem['current'] = current
+			this.queueList[queueItem.uuid] = queueItem
 
 			// * Used when opening the app in another tab
 			// REPAIR: size 0 items (0+0==0) were wrongly marked finished.
@@ -291,7 +292,7 @@ export default {
 			if (itemIsAlreadyDownloaded) {
 				const itemIsNotInCompletedQueue = !this.queueComplete.includes(queueItem.uuid)
 
-				this.$set(this.queueList[queueItem.uuid], 'status', 'download finished')
+				this.queueList[queueItem.uuid]['status'] = 'download finished'
 
 				if (itemIsNotInCompletedQueue) {
 					// * Add it
@@ -346,8 +347,8 @@ export default {
 			const index = this.queue.indexOf(uuid)
 
 			if (index > -1) {
-				this.$delete(this.queue, index)
-				this.$delete(this.queueList, uuid)
+				delete this.queue[index]
+				delete this.queueList[uuid]
 			}
 		},
 		removeAllDownloads(currentItem) {
@@ -370,7 +371,7 @@ export default {
 			this.queueComplete = this.finishedWithoutErrors.map(el => el.uuid)
 
 			this.queueComplete.forEach(uuid => {
-				this.$delete(this.queueList, uuid)
+				delete this.queueList[uuid]
 			})
 
 			this.queueComplete = []
@@ -423,7 +424,7 @@ export default {
 		},
 		startDownload(uuid) {
 			if (!this.queueList[uuid]) return
-			this.$set(this.queueList[uuid], 'status', 'downloading')
+			this.queueList[uuid]['status'] = 'downloading'
 		},
 		finishDownload(uuid) {
 			const isInQueue = this.queue.includes(uuid) || this.queueComplete.includes(uuid)
@@ -431,7 +432,7 @@ export default {
 			if (!isInQueue) return
 
 			if (!this.queueList[uuid]) return
-			this.$set(this.queueList[uuid], 'status', 'download finished')
+			this.queueList[uuid]['status'] = 'download finished'
 			toast(this.$t('toasts.finishDownload', { item: this.queueList[uuid].title }), 'done')
 
 			const index = this.queue.indexOf(uuid)
@@ -447,12 +448,12 @@ export default {
 		},
 		startConversion(uuid) {
 			if (!this.queueList[uuid]) return
-			this.$set(this.queueList[uuid], 'status', 'converting')
-			this.$set(this.queueList[uuid], 'conversion', 0)
+			this.queueList[uuid]['status'] = 'converting'
+			this.queueList[uuid]['conversion'] = 0
 		},
 		finishConversion(downloadObject) {
 			if (!downloadObject?.uuid || !this.queueList[downloadObject.uuid]) return
-			this.$set(this.queueList[downloadObject.uuid], 'size', downloadObject.size)
+			this.queueList[downloadObject.uuid]['size'] = downloadObject.size
 		},
 		async showErrorsTab(item) {
 			await this.setErrors(item)

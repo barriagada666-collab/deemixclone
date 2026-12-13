@@ -25,10 +25,6 @@ export default {
 		alias({
 			entries: [
 				{
-					find: 'vue',
-					replacement: 'vue/dist/vue.esm'
-				},
-				{
 					find: '@',
 					replacement: __dirname + '/src'
 				},
@@ -43,13 +39,17 @@ export default {
 			preventAssignment: true,
 			values: {
 				'process.env.NODE_ENV': JSON.stringify(process.env.NODE_ENV),
-				__VER__: JSON.stringify(version)
+				__VER__: JSON.stringify(version),
+				// Feature flags del build esm-bundler de Vue 3 (evita avisos en runtime)
+				__VUE_OPTIONS_API__: 'true',
+				__VUE_PROD_DEVTOOLS__: 'false',
+				__VUE_PROD_HYDRATION_MISMATCH_DETAILS__: 'false'
 			}
 		}),
 		resolve(), // Tells Rollup how to find imported modules in node_modules
+		vue(), // Debe ir antes de commonjs: compila los bloques virtuales del SFC
 		commonjs(), // Converts imported modules to ES modules, if necessary
 		svg(),
-		vue(),
 		postcss(),
 		isProduction && analyze({ summaryOnly: true, limit: 15 }) // Show useful information about bundles, only in production
 	]

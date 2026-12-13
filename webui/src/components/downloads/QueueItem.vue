@@ -91,13 +91,18 @@
 const possibleStates = ['converting', 'downloading', 'download finished', 'completed']
 
 export default {
-	props: {
+		props: {
 		queueItem: {
 			type: Object,
 			default: () => ({})
 		},
 		showTags: Boolean
 	},
+emits: [
+		'show-errors',
+		'retry-download',
+		'remove-item'
+	],
 	data() {
 		return {
 			isLoading: false

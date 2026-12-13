@@ -1,13 +1,10 @@
-import Vuex, { Store } from 'vuex'
-import Vue from 'vue'
+import { createStore } from 'vuex'
 
 import appInfo from '@/store/modules/appInfo'
 import login from '@/store/modules/login'
 import errors from '@/store/modules/errors'
 
-Vue.use(Vuex)
-
-export default new Store({
+export default createStore({
 	modules: {
 		appInfo,
 		login,

@@ -8,52 +8,56 @@
       v-if="errors.length >= 1"
       class="table table--tracklist"
     >
-      <tr>
-        <th>ID</th>
-        <th class="uppercase-first-letter">
-          {{ $tc('globals.listTabs.artist', 1) }}
-        </th>
-        <th class="uppercase-first-letter">
-          {{ $tc('globals.listTabs.title', 1) }}
-        </th>
-        <th class="uppercase-first-letter">
-          {{ $tc('globals.listTabs.error', 1) }}
-        </th>
-      </tr>
-      <tr
-        v-for="(error, index) in errors"
-        :key="`${error.data.id}-${index}`"
-      >
-        <td>{{ error.data && error.data.id }}</td>
-        <td>{{ error.data && error.data.artist }}</td>
-        <td>{{ error.data && error.data.title }}</td>
-        <td>
-          <span :title="error.stack">
-            {{ error.errid ? $t(`errors.ids.${error.errid}`, { 'bitrate': downloadBitrate }) : error.message }}
-          </span>
-        </td>
-      </tr>
+      <tbody>
+        <tr>
+          <th>ID</th>
+          <th class="uppercase-first-letter">
+            {{ $t('globals.listTabs.artist', 1) }}
+          </th>
+          <th class="uppercase-first-letter">
+            {{ $t('globals.listTabs.title', 1) }}
+          </th>
+          <th class="uppercase-first-letter">
+            {{ $t('globals.listTabs.error', 1) }}
+          </th>
+        </tr>
+        <tr
+          v-for="(error, index) in errors"
+          :key="`${error.data.id}-${index}`"
+        >
+          <td>{{ error.data && error.data.id }}</td>
+          <td>{{ error.data && error.data.artist }}</td>
+          <td>{{ error.data && error.data.title }}</td>
+          <td>
+            <span :title="error.stack">
+              {{ error.errid ? $t(`errors.ids.${error.errid}`, { 'bitrate': downloadBitrate }) : error.message }}
+            </span>
+          </td>
+        </tr>
+      </tbody>
     </table>
     <div v-if="postErrors.length >= 1">
       <h2>{{ $t('errors.postTitle') }}</h2>
       <table class="table table--tracklist">
-        <tr>
-          <th>ID</th>
-          <th class="uppercase-first-letter">
-            {{ $tc('globals.listTabs.empty') }}
-          </th>
-          <th class="uppercase-first-letter">
-            {{ $tc('globals.listTabs.error', 1) }}
-          </th>
-        </tr>
-        <tr
-          v-for="(error, index) in postErrors"
-          :key="`${error.data.id}-${index}`"
-        >
-          <td>{{ error.data && error.data.position }}</td>
-          <td><span v-if="error.data.id">{{ error.data && error.data.artist }} - {{ error.data && error.data.title }}</span></td>
-          <td><span :title="error.stack">{{ error.errid ? $t(`errors.ids.${error.errid}`) : error.message }}</span></td>
-        </tr>
+        <tbody>
+          <tr>
+            <th>ID</th>
+            <th class="uppercase-first-letter">
+              {{ $t('globals.listTabs.empty') }}
+            </th>
+            <th class="uppercase-first-letter">
+              {{ $t('globals.listTabs.error', 1) }}
+            </th>
+          </tr>
+          <tr
+            v-for="(error, index) in postErrors"
+            :key="`${error.data.id}-${index}`"
+          >
+            <td>{{ error.data && error.data.position }}</td>
+            <td><span v-if="error.data.id">{{ error.data && error.data.artist }} - {{ error.data && error.data.title }}</span></td>
+            <td><span :title="error.stack">{{ error.errid ? $t(`errors.ids.${error.errid}`) : error.message }}</span></td>
+          </tr>
+        </tbody>
       </table>
     </div>
   </div>

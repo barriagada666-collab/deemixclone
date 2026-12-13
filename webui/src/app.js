@@ -1,4 +1,4 @@
-import Vue from 'vue'
+import { createApp } from 'vue'
 
 import '@/styles/vendor/material-icons.css'
 import '@/styles/vendor/OpenSans.css'
@@ -38,12 +38,7 @@ if (location.base == "<%= locationBase %>") location.base = "/"
 /* ===== App initialization ===== */
 async function startApp() {
 	document.getElementById('missingBundle')?.remove()
-	new Vue({
-		store,
-		router,
-		i18n,
-		render: h => h(App)
-	}).$mount('#app')
+	createApp(App).use(store).use(router).use(i18n).mount('#app')
 
 	const connectResponse = await fetchData('connect')
 	const spotifyStatus = connectResponse.spotifyEnabled ? SPOTIFY_STATUS.ENABLED : SPOTIFY_STATUS.DISABLED

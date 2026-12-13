@@ -23,7 +23,7 @@
         :class="{ active: activeTab === tab }"
         @click="activeTab = tab"
       >
-        {{ $tc(`globals.listTabs.${tab}`, 2) }}
+        {{ $t(`globals.listTabs.${tab}`, 2) }}
       </BaseTab>
     </BaseTabs>
 
@@ -33,7 +33,7 @@
       style="margin-bottom: 2rem"
       @click="downloadAllOfType"
     >
-      {{ $t('globals.download', { thing: $tc(`globals.listTabs.${activeTab}N`, getTabLength()) }) }}
+      {{ $t('globals.download', { thing: $t(`globals.listTabs.${activeTab}N`, getTabLength()) }) }}
     </button>
 
     <div v-show="activeTab === 'playlist'">
@@ -74,7 +74,7 @@
 
           <p class="secondary-text">
             {{
-              `${$t('globals.by', { artist: release.creator.name })} - ${$tc(
+              `${$t('globals.by', { artist: release.creator.name })} - ${$t(
                 'globals.listTabs.trackN',
                 release.nb_tracks
               )}`
@@ -112,7 +112,7 @@
 
           <p class="secondary-text">
             {{
-              `${$t('globals.by', { artist: release.creator.name })} - ${$tc(
+              `${$t('globals.by', { artist: release.creator.name })} - ${$t(
                 'globals.listTabs.trackN',
                 release.nb_tracks
               )}`

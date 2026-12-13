@@ -80,10 +80,13 @@ export default defineComponent({
 		document.addEventListener('keydown', focusSearchBar)
 		document.addEventListener('keyup', deleteSearchBarContent)
 
-		this.$on('hook:destroyed', () => {
+		this._removeShortcutListeners = () => {
 			document.removeEventListener('keydown', focusSearchBar)
 			document.removeEventListener('keyup', deleteSearchBarContent)
-		})
+		}
+	},
+	beforeUnmount() {
+		this._removeShortcutListeners?.()
 	},
 	methods: {
 		async clickPerformSearch(ev) {
@@ -119,7 +122,7 @@ export default defineComponent({
 
 			if (isSearchingURL) {
 				if (modifierKey) {
-					this.$root.$emit('ContextMenu:searchbar', term)
+					EventBus.$emit('ContextMenu:searchbar', term)
 					return
 				}
 

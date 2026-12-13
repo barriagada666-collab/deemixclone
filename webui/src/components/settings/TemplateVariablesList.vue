@@ -21,12 +21,15 @@
 import BaseAccordion from '@components/globals/BaseAccordion.vue'
 
 export default {
-	components: { BaseAccordion },
+		components: { BaseAccordion },
 	props: {
 		templateVariables: {
 			type: Array,
 			required: true
 		}
-	}
+	},
+emits: [
+		'variable-click'
+	]
 }
 </script>

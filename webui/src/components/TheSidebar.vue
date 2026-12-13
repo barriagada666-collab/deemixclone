@@ -28,7 +28,7 @@
       </i>
       <span
         :class="{ hidden: isSlim }"
-        class="ml-3 overflow-hidden capitalize whitespace-no-wrap main-tablinks-text"
+        class="ml-3 overflow-hidden capitalize whitespace-nowrap main-tablinks-text"
       >
         {{ $t(link.label) }}
       </span>
@@ -72,7 +72,7 @@
 </template>
 
 <script>
-import { computed, defineComponent, reactive, toRefs , getCurrentInstance } from 'vue'
+import { computed, defineComponent, reactive, toRefs , getCurrentInstance, onUnmounted } from 'vue'
 
 import { links } from '@/data/sidebar'
 import { useTheme } from '@/use/theme'
@@ -102,7 +102,7 @@ export default defineComponent({
 		})
 
 		if (typeof unregisterAfterEach === 'function') {
-			root.$on('hook:destroyed', unregisterAfterEach)
+			onUnmounted(unregisterAfterEach)
 		}
 
 		return {

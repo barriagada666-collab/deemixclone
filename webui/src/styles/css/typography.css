@@ -10,7 +10,6 @@
 	@apply mb-1 text-sm opacity-75;
 }
 
-@layer utilities {
 	.uppercase-first-letter::first-letter {
 		@apply uppercase;
 	}
@@ -18,4 +17,3 @@
 	.lowercase-first-letter::first-letter {
 		@apply lowercase;
 	}
-}

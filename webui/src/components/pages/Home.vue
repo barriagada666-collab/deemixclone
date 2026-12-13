@@ -48,7 +48,7 @@
           class="release clickable"
           :to="{ name: 'Playlist', params: { id: release.id } }"
           tabindex="0"
-          @keyup.enter.native="$router.push({ name: 'Playlist', params: { id: release.id } })"
+          @keyup.enter="$router.push({ name: 'Playlist', params: { id: release.id } })"
         >
           <div
             role="link"
@@ -66,7 +66,7 @@
             </p>
             <p class="secondary-text">
               {{
-                `${$t('globals.by', { artist: release.user.name })} - ${$tc(
+                `${$t('globals.by', { artist: release.user.name })} - ${$t(
                   'globals.listTabs.trackN',
                   release.nb_tracks
                 )}`
@@ -94,7 +94,7 @@
           :to="{ name: 'Album', params: { id: release.id } }"
           :data-id="release.id"
           tabindex="0"
-          @keyup.enter.native="$router.push({ name: 'Album', params: { id: release.id } })"
+          @keyup.enter="$router.push({ name: 'Album', params: { id: release.id } })"
         >
           <div
             role="link"

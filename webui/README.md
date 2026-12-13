@@ -1,7 +1,7 @@
 # deemix-webui
 
-[![Versión 1.10.0](https://img.shields.io/badge/Versi%C3%B3n-1.10.0-6d28d9?style=for-the-badge&logo=vue.js&logoColor=white&labelColor=3b0a5c)](package.json)
-[![Vue 2.7.16](https://img.shields.io/badge/Vue-2.7.16-41b883?style=for-the-badge&logo=vue.js&logoColor=white&labelColor=1b4332)](package.json)
+[![Versión 2.0.0](https://img.shields.io/badge/Versi%C3%B3n-2.0.0-6d28d9?style=for-the-badge&logo=vue.js&logoColor=white&labelColor=3b0a5c)](package.json)
+[![Vue 3.5.47](https://img.shields.io/badge/Vue-3.5.47-41b883?style=for-the-badge&logo=vue.js&logoColor=white&labelColor=1b4332)](package.json)
 [![Jest 30](https://img.shields.io/badge/Jest-30-c21325?style=for-the-badge&logo=jest&logoColor=white&labelColor=7f1d1d)](package.json)
 [![Build: Rollup + esbuild](https://img.shields.io/badge/Build-Rollup%202.79%20%2B%20esbuild%200.28-f59e0b?style=for-the-badge&labelColor=78350f)](COMPILE-UI.md)
 
@@ -25,7 +25,7 @@ quieres contribuir, lee [COMPILE-UI.md](COMPILE-UI.md).
 
 | Componente | Versión |
 | --- | --- |
-| Vue | 2.7.16 (Composition API nativa) |
+| Vue | 3.5.47 (Composition API) |
 | Rollup | 2.79 + esbuild 0.28 |
 | Jest | 30 |
 | ESLint | 8 |

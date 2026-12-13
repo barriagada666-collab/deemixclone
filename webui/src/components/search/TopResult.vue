@@ -30,7 +30,7 @@
       {{ fansNumber }}
     </p>
     <span class="p-1 px-2 text-xs text-center capitalize bg-primary rounded-xl">
-      {{ $tc(`globals.listTabs.${$attrs.info.type}`, 1) }}
+      {{ $t(`globals.listTabs.${$attrs.info.type}`, 1) }}
     </span>
   </div>
 </template>
@@ -40,9 +40,12 @@ import { upperCaseFirstLowerCaseRest } from '@/utils/texts'
 import CoverContainer from '@components/globals/CoverContainer.vue'
 
 export default {
-	components: {
+		components: {
 		CoverContainer
 	},
+emits: [
+		'add-to-queue'
+	],
 	computed: {
 		fansNumber() {
 			let number
@@ -57,7 +60,7 @@ export default {
 				? this.$t('search.fans', { n: number })
 				: this.$t('globals.by', { artist: this.$attrs.info.artist }) +
 						' - ' +
-						this.$tc('globals.listTabs.trackN', this.$attrs.info.nb_song)
+						this.$t('globals.listTabs.trackN', this.$attrs.info.nb_song)
 		}
 	},
 	methods: {

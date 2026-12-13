@@ -114,7 +114,7 @@
                 </router-link>
               </template>
             </i18n>
-            {{ ` • ${$tc('globals.listTabs.trackN', data.nb_tracks)}` }}
+            {{ ` • ${$t('globals.listTabs.trackN', data.nb_tracks)}` }}
           </h2>
         </div>
         <div
@@ -172,7 +172,7 @@
         </tr>
         <tr v-if="data.record_type">
           <td>{{ $t('linkAnalyzer.table.recordType') }}</td>
-          <td>{{ $tc(`globals.listTabs.${data.record_type}`, 1) }}</td>
+          <td>{{ $t(`globals.listTabs.${data.record_type}`, 1) }}</td>
         </tr>
         <tr v-if="data.genres && data.genres.data.length">
           <td>{{ $t('linkAnalyzer.table.genres') }}</td>
@@ -261,7 +261,7 @@ export default {
 		EventBus.$on('analyze_loading', this.loading)
 		EventBus.$on('analyze_error', this.serverError)
 	},
-	beforeDestroy() {
+	beforeUnmount() {
 		// REPAIR: listeners were never removed (leak + duplicate handlers
 		// if the page is ever re-created).
 		EventBus.$off('analyze_track', this.showTrack)
@@ -344,7 +344,7 @@ export default {
 			// REPAIR: this handler was referenced in the template but never
 			// implemented — right-click did nothing (and suppressed the
 			// native menu). It now opens the quality picker modal.
-			this.$root.$emit('QualityModal:open', this.link)
+			EventBus.$emit('QualityModal:open', this.link)
 		}
 	}
 }

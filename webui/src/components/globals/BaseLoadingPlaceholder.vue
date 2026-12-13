@@ -1,10 +1,10 @@
-<template functional>
+<template>
   <div
-    v-show="!props.hidden"
+    v-show="!hidden"
     class="flex justify-center items-center flex-col flex-1 h-full"
-    :class="props.additionalClasses"
+    :class="additionalClasses"
   >
-    <span class="mb-5">{{ props.text || 'Loading...' }}</span>
+    <span class="mb-5">{{ text || 'Loading...' }}</span>
 
     <div class="lds-ring">
       <div />
@@ -14,6 +14,16 @@
     </div>
   </div>
 </template>
+
+<script>
+export default {
+	props: {
+		hidden: { type: Boolean, default: false },
+		text: { type: String, default: '' },
+		additionalClasses: { type: [String, Array, Object], default: '' }
+	}
+}
+</script>
 
 <style scoped>
 /* Source: https://loading.io/css/ */

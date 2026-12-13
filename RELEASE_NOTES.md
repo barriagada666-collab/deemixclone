@@ -26,7 +26,7 @@ Verificación: `shasum -a 256 -c checksums_sha256.txt` (macOS/Linux) o
 
 ## Novedades principales
 
-- Electron 45.7, Node 22, TypeScript 5.9, Express 4.22.3, Vue 2.7.16,
+- Electron 45.7, Node 22, TypeScript 5.9, Express 4.22.3, Vue 3.5,
   Jest 30 y ESLint 8.
 - Seguridad: secreto de sesión eliminado, TLS restaurado, path traversal
   corregido y renderer de Electron aislado.

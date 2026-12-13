@@ -19,6 +19,7 @@
 
 <script>
 import { sendAddToQueue } from '@/utils/downloads'
+import EventBus from '@/utils/EventBus'
 import { generatePath, copyToClipboard } from '@/utils/utils'
 import { downloadQualities } from '@/data/qualities'
 import { toast } from '@/utils/toasts'
@@ -99,16 +100,16 @@ export default {
 		}
 	},
 	mounted() {
-		this.$root.$on('ContextMenu:searchbar', this.showSearchbarMenu)
+		EventBus.$on('ContextMenu:searchbar', this.showSearchbarMenu)
 		document.body.addEventListener('contextmenu', this.showMenu)
 		document.body.addEventListener('click', this.hideMenu)
 		document.addEventListener('keydown', this.onKeydown)
 		window.addEventListener('resize', this.onViewportChange)
 		window.addEventListener('scroll', this.onViewportChange, true)
 	},
-	beforeDestroy() {
+	beforeUnmount() {
 		// REPAIR: all global listeners are removed (previously leaked).
-		this.$root.$off('ContextMenu:searchbar', this.showSearchbarMenu)
+		EventBus.$off('ContextMenu:searchbar', this.showSearchbarMenu)
 		document.body.removeEventListener('contextmenu', this.showMenu)
 		document.body.removeEventListener('click', this.hideMenu)
 		document.removeEventListener('keydown', this.onKeydown)
