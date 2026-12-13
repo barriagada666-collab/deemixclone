@@ -46,7 +46,7 @@ echo "== Assembling release artifacts in $OUT =="
 cp "dist/deemix-gui-mac-universal.dmg" "$OUT/deemix-gui_${TAG}_MACOS_UNIVERSAL.dmg"
 
 # ditto preserves macOS bundle metadata/resource forks (unlike plain zip).
-ditto -c -k --sequesterRsrc --keepParent "dist/mac-universal/deemix-gui.app" \
+ditto -c -k --sequesterRsrc --keepParent --zlibCompressionLevel 9 "dist/mac-universal/deemix-gui.app" \
   "$OUT/deemix-gui_${TAG}_MACOS_UNIVERSAL.zip"
 
 cp "dist/deemix-gui-portable.exe" "$OUT/deemix-gui_${TAG}_WINDOWS_PORTABLE.exe"
