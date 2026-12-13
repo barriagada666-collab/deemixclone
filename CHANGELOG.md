@@ -1,6 +1,6 @@
 # Changelog
 
-## Sin publicar — migración del webui a Vue 3 (2026-12-12)
+## v2026.12.18 — 2026-12-13 (Vue 3 + mantenimiento)
 
 ### Changed (webui 2.0.0)
 - Vue 2.7.16 → **Vue 3.5**, vue-router 3 → **4**, vuex 3 → **4**,
@@ -24,14 +24,26 @@
 - Claves únicas para las ramas `v-if`/`v-else-if` en Tracklist y `<tbody>`
   faltante en la tabla de Errors (HTML válido).
 
+### Fixed (probando la app real en navegador)
+- Sincronización de las tablas de búsqueda: `$i18n.t` no existía en setup →
+  `i18n.global.t`; lo mismo para todos los toasts (`app.js`, `favorites.js`).
+- Cambio de idioma en Ajustes: asignación directa de `$i18n.locale` (con
+  `.value` fallaba: en el componente el valor llega desenvuelto).
+- `BaseTabs`/`BaseTab`: funciones de render migradas de la API de Vue 2
+  (`ctx.data.attrs`) a Vue 3 (`h()` + `setup(attrs, slots)`).
+- Bloques `<i18n path=...>` de vue-i18n 8 migrados a `<i18n-t :keypath=...>`.
+- `will-navigate` compara el origen exacto con `new URL().origin`
+  (`startsWith` aceptaba `http://127.0.0.1:6595.evil.com`).
+
 ### Verified
 - 4/4 suites y 20 tests del webui; build de producción OK; ESLint 0
   errores y 0 advertencias (vue3-recommended).
-- Prueba real en navegador contra el servidor embebido: la app monta,
-  Home carga datos de Deezer, Settings renderiza, la navegación del router
-  y el cambio de tema funcionan, **sin errores de consola**.
+- Prueba real en navegador contra el servidor embebido, sin errores de
+  consola: login por ARL, las 7 páginas, búsqueda con resultados reales,
+  analizador de enlaces con un álbum, descarga completa (17/17 pistas),
+  barra de descargas, cambio de idioma y de tema.
 
-## Sin publicar — mantenimiento (2026-12-12)
+### Mantenimiento adicional
 
 ### Changed
 - Lockfiles actualizados en raíz, `server` y `webui` (`yarn upgrade` dentro de

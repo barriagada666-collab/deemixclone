@@ -1,7 +1,7 @@
 # deemix-gui (`deemixclone`)
 
 [![CI GUI](https://img.shields.io/github/actions/workflow/status/barriagada666-collab/deemixclone/gui.yml?branch=main&label=CI%20GUI&logo=github&style=for-the-badge&labelColor=24292f)](https://github.com/barriagada666-collab/deemixclone/actions/workflows/gui.yml)
-[![GUI v2026.12.17](https://img.shields.io/badge/GUI-v2026.12.17-8b5cf6?style=for-the-badge&logo=electron&logoColor=white&labelColor=4c1d95)](CHANGELOG.md)
+[![GUI v2026.12.18](https://img.shields.io/badge/GUI-v2026.12.18-8b5cf6?style=for-the-badge&logo=electron&logoColor=white&labelColor=4c1d95)](CHANGELOG.md)
 [![Electron 45.7](https://img.shields.io/badge/Electron-45.7-fe7d37?style=for-the-badge&logo=electron&logoColor=white&labelColor=7a3e00)](package.json)
 [![TypeScript 5.9](https://img.shields.io/badge/TypeScript-5.9-3178c6?style=for-the-badge&logo=typescript&logoColor=white&labelColor=1e3a8a)](server/package.json)
 [![Node >= 20](https://img.shields.io/badge/Node-%3E%3D20-339933?style=for-the-badge&logo=node.js&logoColor=white&labelColor=14532d)](package.json)
@@ -22,7 +22,7 @@ El servidor y el webui viven dentro de la app. El webui está incluido en
 `webui/` (sin submodules) y la réplica en .NET 11 / Avalonia está en
 [`dotnet/`](dotnet/README.md).
 
-> Versión actual: GUI **v2026.12.17** · réplica .NET **v1.3.1**.
+> Versión actual: GUI **v2026.12.18** · réplica .NET **v1.3.1**.
 > Historial: [CHANGELOG.md](CHANGELOG.md) · [RELEASE_NOTES.md](RELEASE_NOTES.md).
 
 ## Descargas
@@ -40,7 +40,7 @@ Verifica siempre el archivo con `checksums_sha256.txt` antes de ejecutarlo.
 Para generar el conjunto completo:
 
 ```sh
-./scripts/package-release.sh v2026.12.17
+./scripts/package-release.sh v2026.12.18
 ```
 
 ## Inicio rápido
