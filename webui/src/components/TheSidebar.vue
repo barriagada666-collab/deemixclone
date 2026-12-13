@@ -125,10 +125,10 @@ export default defineComponent({
 .slim-sidebar .deemix-icon-container {
 	margin: 0.5rem 0;
 }
-.slim-sidebar .deemix-icon-container::v-deep svg {
+.slim-sidebar .deemix-icon-container:deep(svg) {
 	height: 30px;
 }
-.deemix-icon-container::v-deep svg {
+.deemix-icon-container:deep(svg) {
 	height: 75px;
 }
 

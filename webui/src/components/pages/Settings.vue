@@ -1656,10 +1656,10 @@ export default {
 .locale-flag:not(:last-child) {
 	margin-right: 10px;
 }
-.locale-flag.locale-flag--current ::v-deep svg {
+.locale-flag.locale-flag--current :deep(svg) {
 	filter: brightness(1) !important;
 }
-.locale-flag::v-deep svg {
+.locale-flag:deep(svg) {
 	width: 40px !important;
 	height: 40px !important;
 	filter: brightness(0.5);

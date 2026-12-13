@@ -56,16 +56,18 @@ cp "dist/deemix-gui-portable.exe" "$OUT/deemix-gui_${TAG}_WINDOWS_PORTABLE.exe"
 
 cp "dist/deemix-gui_setup.exe" "$OUT/deemix-gui_${TAG}_WINDOWS_SETUP_ZERO_DEPENDENCIES.exe"
 
-echo "== Source ZIP (tracked gui files + webui submodule files) =="
+echo "== Source ZIP (tracked files; webui vendored) =="
 export RELEASE_TAG="$TAG"
 python3 - <<'PY'
-import subprocess, zipfile, pathlib
-tag = pathlib.Path.cwd()  # repo root when the heredoc runs (script cd'ed there)
-import os
+import subprocess, zipfile, pathlib, os
 out = pathlib.Path("release") / os.environ.get("RELEASE_TAG", "")
 name = f"deemix-gui_{out.name}_SOURCE.zip"
 files = subprocess.check_output(["git", "ls-files"], text=True).splitlines()
-sub = subprocess.check_output(["git", "-C", "webui", "ls-files"], text=True).splitlines()
+# El webui está incluido en el repo (vendored): solo se añade aparte si
+# fuese un submodule real (webui/.git presente).
+sub = []
+if (pathlib.Path("webui") / ".git").exists():
+    sub = subprocess.check_output(["git", "-C", "webui", "ls-files"], text=True).splitlines()
 with zipfile.ZipFile(out / name, "w", zipfile.ZIP_DEFLATED, compresslevel=9) as z:
     for f in files:
         p = pathlib.Path(f)

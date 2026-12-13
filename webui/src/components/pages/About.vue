@@ -263,7 +263,7 @@ i {
 	vertical-align: middle;
 }
 
-i::v-deep svg {
+i:deep(svg) {
 	fill: white;
 	width: 20px;
 }
