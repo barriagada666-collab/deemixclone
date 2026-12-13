@@ -1,90 +1,55 @@
 <template>
-  <div
-    class="download-object"
-    :data-link-only="generateLink"
-  >
-    <div class="download-info">
-      <div class="relative coverart rounded">
-        <img
-          width="75px"
-          :src="queueItem.cover"
-          :alt="`Cover ${queueItem.title}`"
-        >
-        <span
-          v-if="showTags"
-          class="tag"
-        >{{ bitrateText }}</span>
-      </div>
+	<div class="download-object" :data-link-only="generateLink">
+		<div class="download-info">
+			<div class="relative coverart rounded">
+				<img width="75px" :src="queueItem.cover" :alt="`Cover ${queueItem.title}`">
+				<span v-if="showTags" class="tag">{{ bitrateText }}</span>
+			</div>
 
-      <div class="download-info-data">
-        <span class="download-line">
-          <i
-            v-if="queueItem.explicit"
-            class="material-icons explicit-icon"
-          >explicit</i> {{ queueItem.title }}
-        </span>
-        <span class="download-slim-separator"> - </span>
-        <span>{{ queueItem.artist }}</span>
-      </div>
+			<div class="download-info-data">
+				<span class="download-line">
+					<i v-if="queueItem.explicit" class="material-icons explicit-icon">explicit</i> {{ queueItem.title }}
+				</span>
+				<span class="download-slim-separator"> - </span>
+				<span>{{ queueItem.artist }}</span>
+			</div>
 
-      <div
-        class="download-info-status"
-        style="text-align: center"
-      >
-        <span class="download-line"> {{ queueItem.downloaded + queueItem.failed }}/{{ queueItem.size }} </span>
+			<div class="download-info-status" style="text-align: center">
+				<span class="download-line"> {{ queueItem.downloaded + queueItem.failed }}/{{ queueItem.size }} </span>
 
-        <button
-          v-if="hasFails"
-          type="button"
-          class="flex items-center queue-icon-btn"
-          style="justify-content: center"
-          :aria-label="$t('globals.listTabs.error', 1)"
-          @click="$emit('show-errors', queueItem)"
-        >
-          {{ queueItem.failed }}
-          <i
-            class="material-icons"
-            aria-hidden="true"
-          >error_outline</i>
-        </button>
-      </div>
-    </div>
+				<button
+					v-if="hasFails"
+					type="button"
+					class="flex items-center queue-icon-btn"
+					style="justify-content: center"
+					:aria-label="$t('globals.listTabs.error', 1)"
+					@click="$emit('show-errors', queueItem)"
+				>
+					{{ queueItem.failed }}
+					<i class="material-icons" aria-hidden="true">error_outline</i>
+				</button>
+			</div>
+		</div>
 
-    <div class="download-bar">
-      <div
-        class="progress"
-        role="progressbar"
-        :aria-valuemin="0"
-        :aria-valuemax="100"
-        :aria-valuenow="barWidth"
-      >
-        <div
-          :class="barClass"
-          :style="barStyle"
-        />
-      </div>
-      <button
-        v-if="!isLoading && isActionable"
-        type="button"
-        class="material-icons queue_icon queue-icon-btn clickable"
-        :aria-label="resultIconText"
-        @click="onResultIconClick"
-      >
-        {{ resultIconText }}
-      </button>
-      <i
-        v-else-if="!isLoading"
-        class="material-icons queue_icon"
-        aria-hidden="true"
-      >
-        {{ resultIconText }}
-      </i>
-      <div
-        v-else
-        class="circle-loader"
-      />
-    </div>
-  </div>
+		<div class="download-bar">
+			<div class="progress" role="progressbar" :aria-valuemin="0" :aria-valuemax="100" :aria-valuenow="barWidth">
+				<div :class="barClass" :style="barStyle"></div>
+			</div>
+			<button
+				v-if="!isLoading && isActionable"
+				type="button"
+				class="material-icons queue_icon queue-icon-btn clickable"
+				:aria-label="resultIconText"
+				@click="onResultIconClick"
+			>
+				{{ resultIconText }}
+			</button>
+			<i v-else-if="!isLoading" class="material-icons queue_icon" aria-hidden="true">
+				{{ resultIconText }}
+			</i>
+			<div v-else class="circle-loader"></div>
+		</div>
+	</div>
 </template>
 
 <script>

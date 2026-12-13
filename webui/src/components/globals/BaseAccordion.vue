@@ -1,18 +1,13 @@
 <template functional>
-  <details
-    :class="[data.staticClass, { 'with-arrow': props.withArrow }]"
-    :style="data.staticStyle"
-  >
-    <summary class="cursor-pointer">
-      <slot name="title">
-        Setting
-      </slot>
-    </summary>
+	<details :class="[data.staticClass, { 'with-arrow': props.withArrow }]" :style="data.staticStyle">
+		<summary class="cursor-pointer">
+			<slot name="title">Setting</slot>
+		</summary>
 
-    <div class="my-5 space-y-5">
-      <slot name="default" />
-    </div>
-  </details>
+		<div class="my-5 space-y-5">
+			<slot name="default"></slot>
+		</div>
+	</details>
 </template>
 
 <script>
