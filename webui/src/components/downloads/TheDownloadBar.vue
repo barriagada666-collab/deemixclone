@@ -1,90 +1,96 @@
 <template>
-	<section
-		id="download_tab_container"
-		ref="container"
-		class="block h-screen bg-panels-bg text-foreground"
-		:class="{ 'tab-hidden': !isExpanded, 'w-8': !isExpanded }"
-		:data-label="$t('downloads')"
-		:aria-label="$t('downloads')"
-		@transitionend="onTransitionEnd($event)"
-	>
-		<!-- Drag handler (mouse + keyboard) -->
-		<div
-			v-show="isExpanded"
-			class="absolute w-4 h-full bg-grayscale-200"
-			style="cursor: ew-resize"
-			tabindex="0"
-			role="separator"
-			aria-orientation="vertical"
-			:aria-label="$t('downloads')"
-			:aria-valuemin="tabMinWidth"
-			:aria-valuemax="tabMaxWidth"
-			:aria-valuenow="cachedTabWidth"
-			@mousedown.prevent="startDrag"
-			@keydown.left.prevent="nudgeTabWidth(-10)"
-			@keydown.right.prevent="nudgeTabWidth(10)"
-		></div>
+  <section
+    id="download_tab_container"
+    ref="container"
+    class="block h-screen bg-panels-bg text-foreground"
+    :class="{ 'tab-hidden': !isExpanded, 'w-8': !isExpanded }"
+    :data-label="$t('downloads')"
+    :aria-label="$t('downloads')"
+    @transitionend="onTransitionEnd($event)"
+  >
+    <!-- Drag handler (mouse + keyboard) -->
+    <div
+      v-show="isExpanded"
+      class="absolute w-4 h-full bg-grayscale-200"
+      style="cursor: ew-resize"
+      tabindex="0"
+      role="separator"
+      aria-orientation="vertical"
+      :aria-label="$t('downloads')"
+      :aria-valuemin="tabMinWidth"
+      :aria-valuemax="tabMaxWidth"
+      :aria-valuenow="cachedTabWidth"
+      @mousedown.prevent="startDrag"
+      @keydown.left.prevent="nudgeTabWidth(-10)"
+      @keydown.right.prevent="nudgeTabWidth(10)"
+    />
 
-		<!-- Bar toggler -->
-		<button
-			id="toggle_download_tab"
-			ref="toggler"
-			type="button"
-			:aria-expanded="isExpanded ? 'true' : 'false'"
-			:aria-label="$t('globals.toggle_download_tab_hint')"
-			class="m-1 text-2xl cursor-pointer material-icons queue-bar-btn"
-			:class="{ 'ml-1': !isExpanded, 'ml-5': isExpanded }"
-			:title="$t('globals.toggle_download_tab_hint')"
-			@click.prevent="toggleDownloadTab"
-		></button>
+    <!-- Bar toggler -->
+    <button
+      id="toggle_download_tab"
+      ref="toggler"
+      type="button"
+      :aria-expanded="isExpanded ? 'true' : 'false'"
+      :aria-label="$t('globals.toggle_download_tab_hint')"
+      class="m-1 text-2xl cursor-pointer material-icons queue-bar-btn"
+      :class="{ 'ml-1': !isExpanded, 'ml-5': isExpanded }"
+      :title="$t('globals.toggle_download_tab_hint')"
+      @click.prevent="toggleDownloadTab"
+    />
 
-		<!-- Queue buttons -->
-		<div
-			class="absolute top-0 right-0 transition-all duration-200 ease-in-out"
-			:class="{ 'opacity-0 invisible': !isExpanded, 'opacity-100 visible': isExpanded }"
-		>
-			<button
-				v-if="clientMode"
-				type="button"
-				class="m-1 text-2xl cursor-pointer material-icons queue-bar-btn"
-				:title="$t('globals.open_downloads_folder')"
-				:aria-label="$t('globals.open_downloads_folder')"
-				@click="openDownloadsFolder"
-			>
-				folder_open
-			</button>
-			<button
-				type="button"
-				class="m-1 text-2xl cursor-pointer material-icons queue-bar-btn"
-				:title="$t('globals.clean_queue_hint')"
-				:aria-label="$t('globals.clean_queue_hint')"
-				@click="cleanQueue"
-			>
-				clear_all
-			</button>
-			<button
-				type="button"
-				class="m-1 text-2xl cursor-pointer material-icons queue-bar-btn"
-				:title="$t('globals.cancel_queue_hint')"
-				:aria-label="$t('globals.cancel_queue_hint')"
-				@click="cancelQueue"
-			>
-				delete_sweep
-			</button>
-		</div>
+    <!-- Queue buttons -->
+    <div
+      class="absolute top-0 right-0 transition-all duration-200 ease-in-out"
+      :class="{ 'opacity-0 invisible': !isExpanded, 'opacity-100 visible': isExpanded }"
+    >
+      <button
+        v-if="clientMode"
+        type="button"
+        class="m-1 text-2xl cursor-pointer material-icons queue-bar-btn"
+        :title="$t('globals.open_downloads_folder')"
+        :aria-label="$t('globals.open_downloads_folder')"
+        @click="openDownloadsFolder"
+      >
+        folder_open
+      </button>
+      <button
+        type="button"
+        class="m-1 text-2xl cursor-pointer material-icons queue-bar-btn"
+        :title="$t('globals.clean_queue_hint')"
+        :aria-label="$t('globals.clean_queue_hint')"
+        @click="cleanQueue"
+      >
+        clear_all
+      </button>
+      <button
+        type="button"
+        class="m-1 text-2xl cursor-pointer material-icons queue-bar-btn"
+        :title="$t('globals.cancel_queue_hint')"
+        :aria-label="$t('globals.cancel_queue_hint')"
+        @click="cancelQueue"
+      >
+        delete_sweep
+      </button>
+    </div>
 
-		<div v-show="isExpanded" id="download_list" ref="list" class="w-full pr-2" :class="{ slim: isSlim }">
-			<QueueItem
-				v-for="item in queueList"
-				:key="item.uuid"
-				:queue-item="item"
-				:show-tags="showTags"
-				@show-errors="showErrorsTab"
-				@remove-item="onRemoveItem"
-				@retry-download="onRetryDownload"
-			/>
-		</div>
-	</section>
+    <div
+      v-show="isExpanded"
+      id="download_list"
+      ref="list"
+      class="w-full pr-2"
+      :class="{ slim: isSlim }"
+    >
+      <QueueItem
+        v-for="item in queueList"
+        :key="item.uuid"
+        :queue-item="item"
+        :show-tags="showTags"
+        @show-errors="showErrorsTab"
+        @remove-item="onRemoveItem"
+        @retry-download="onRetryDownload"
+      />
+    </div>
+  </section>
 </template>
 
 <script>

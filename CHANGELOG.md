@@ -1,5 +1,28 @@
 # Changelog
 
+## Sin publicar — mantenimiento (2026-12-12)
+
+### Changed
+- Lockfiles actualizados en raíz, `server` y `webui` (`yarn upgrade` dentro de
+  los rangos semver). Las migraciones mayores restantes (Vue 3, Express 5,
+  Tailwind 4, Rollup 4…) siguen siendo deliberadamente no hechas, como se
+  documenta más abajo.
+- `nodemon-webpack-plugin` movido de `dependencies` a `devDependencies`
+  (servidor): era la única herramienta de build en el árbol de producción.
+- WebUI reformateada con el propio ESLint (`--fix`): 0 errores y **0
+  advertencias** (antes ~3.2k de estilo). Sin cambios funcionales.
+- `esbuild --log-level=warning` en el minificador del webui: elimina el aviso
+  informativo de tamaño (>1 MB) manteniendo visibles los avisos reales.
+
+### Verified
+- Server: 7/7 suites, 27 tests, `tsc` 0 errores, ESLint 0 problemas, build OK.
+- WebUI: 4/4 suites, 20 tests, ESLint 0 problemas, build OK.
+- `yarn audit --groups dependencies`: servidor **0**. Raíz: 1 moderada
+  (`glob` transitivo de `electron-window-state-manager`, sin mantenimiento;
+  forzar glob 14 rompería rimraf 2). WebUI: avisos de tooling de build y de la
+  línea Vue 2 EOL (`vue`, `vue-i18n` sin parche publicado); se resuelven con la
+  migración a Vue 3, no con actualizaciones de parche.
+
 ## v2026.12.17 — 2026-12-11 (HREF crash fix)
 
 ### Fixed

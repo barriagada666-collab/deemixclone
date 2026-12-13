@@ -1,32 +1,38 @@
 <template>
-	<header id="search" aria-label="searchbar" :class="{ showSearchButton }">
-		<div v-if="!showSearchButton" class="search__icon">
-			<i class="material-icons">search</i>
-		</div>
+  <header
+    id="search"
+    aria-label="searchbar"
+    :class="{ showSearchButton }"
+  >
+    <div
+      v-if="!showSearchButton"
+      class="search__icon"
+    >
+      <i class="material-icons">search</i>
+    </div>
 
-		<input
-			id="searchbar"
-			ref="searchbar"
-			class="w-full"
-			autocomplete="off"
-			type="search"
-			name="searchbar"
-			value=""
-			:placeholder="$t('searchbar')"
-			autofocus
-			@keyup="keyPerformSearch($event)"
-		/>
-		<!-- @keyup.enter.exact="onEnter"
+    <input
+      id="searchbar"
+      ref="searchbar"
+      class="w-full"
+      autocomplete="off"
+      type="search"
+      name="searchbar"
+      value=""
+      :placeholder="$t('searchbar')"
+      autofocus
+      @keyup="keyPerformSearch($event)"
+    >
+    <!-- @keyup.enter.exact="onEnter"
 			@keyup.ctrl.enter="onCTRLEnter" -->
-		<a
-			v-if="showSearchButton"
-			href="#"
-			class="searchButton"
-			@contextmenu="rightClickPerformSearch"
-			@click="clickPerformSearch"
-			><i class="material-icons">search</i></a
-		>
-	</header>
+    <a
+      v-if="showSearchButton"
+      href="#"
+      class="searchButton"
+      @contextmenu="rightClickPerformSearch"
+      @click="clickPerformSearch"
+    ><i class="material-icons">search</i></a>
+  </header>
 </template>
 
 <script>

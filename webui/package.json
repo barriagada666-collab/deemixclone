@@ -9,7 +9,7 @@
 		"clean": "rimraf public/js/bundle.js public/js/bundle.temp.js public/js/bundle.js.map",
 		"clean-temp": "rimraf public/js/bundle.temp.js",
 		"build:js": "rollup -c",
-		"minify": "esbuild public/js/bundle.temp.js --outfile=public/js/bundle.js --minify",
+		"minify": "esbuild public/js/bundle.temp.js --outfile=public/js/bundle.js --minify --log-level=warning",
 		"build": "npm-run-all --sequential clean build:js minify clean-temp",
 		"start:gui": "yarn --cwd ../ start",
 		"watch:server": "yarn --cwd ../server watch",

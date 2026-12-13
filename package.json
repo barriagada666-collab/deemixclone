@@ -30,9 +30,9 @@
     "check": "node --check index.js && node --check preload.js"
   },
   "devDependencies": {
+    "@yao-pkg/pkg": "^6.26.3",
     "electron": "^45.7.0",
-    "electron-builder": "^26.18.0",
-    "@yao-pkg/pkg": "^6.26.3"
+    "electron-builder": "^26.18.0"
   },
   "dependencies": {
     "electron-context-menu": "^4.1.2",

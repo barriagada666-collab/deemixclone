@@ -1,12 +1,20 @@
 <template>
-	<div>
-		<div id="deezer_not_available" class="warning hide" role="alert">
-			<i class="material-icons">warning</i> {{ $t('toasts.deezerNotAvailable') }}
-		</div>
-		<div id="deezer_not_reachable" class="warning hide" role="alert">
-			<i class="material-icons">warning</i> {{ $t('toasts.deezerNotReachable') }}
-		</div>
-	</div>
+  <div>
+    <div
+      id="deezer_not_available"
+      class="warning hide"
+      role="alert"
+    >
+      <i class="material-icons">warning</i> {{ $t('toasts.deezerNotAvailable') }}
+    </div>
+    <div
+      id="deezer_not_reachable"
+      class="warning hide"
+      role="alert"
+    >
+      <i class="material-icons">warning</i> {{ $t('toasts.deezerNotReachable') }}
+    </div>
+  </div>
 </template>
 
 <style scoped>
