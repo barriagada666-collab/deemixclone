@@ -1,5 +1,9 @@
 # deemix-gui (`deemixclone`)
 
+<p align="center">
+  <img src="build/icon.svg" alt="Logo de la aplicación" width="110" />
+</p>
+
 [![CI GUI](https://img.shields.io/github/actions/workflow/status/barriagada666-collab/deemixclone/gui.yml?branch=main&label=CI%20GUI&logo=github&style=for-the-badge&labelColor=24292f)](https://github.com/barriagada666-collab/deemixclone/actions/workflows/gui.yml)
 [![GUI v2026.12.19](https://img.shields.io/badge/GUI-v2026.12.19-8b5cf6?style=for-the-badge&logo=electron&logoColor=white&labelColor=4c1d95)](CHANGELOG.md)
 [![Electron 45.7](https://img.shields.io/badge/Electron-45.7-fe7d37?style=for-the-badge&logo=electron&logoColor=white&labelColor=7a3e00)](package.json)
