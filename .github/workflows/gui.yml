@@ -16,8 +16,8 @@ jobs:
     name: Build + typecheck + tests (GUI)
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: '22'
       - name: Instalar dependencias (raíz + server + webui)
@@ -39,7 +39,7 @@ jobs:
           yarn --cwd server test
           yarn --cwd webui test
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: failure()
         with:
           name: gui-build-logs-test
@@ -55,8 +55,8 @@ jobs:
     runs-on: windows-latest
     needs: test-linux
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: '22'
       - name: Instalar y compilar artefactos Windows
@@ -71,14 +71,14 @@ jobs:
           yarn predist
           .\node_modules\.bin\electron-builder --win nsis --x64
           yarn reset-version
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: deemix-gui-windows
           path: |
             dist/deemix-gui-portable.exe
             dist/deemix-gui_setup.exe
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: failure()
         with:
           name: gui-build-logs-windows
@@ -94,8 +94,8 @@ jobs:
     runs-on: macos-latest
     needs: test-linux
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: '22'
       - name: Instalar y compilar DMG universal
@@ -105,11 +105,11 @@ jobs:
           yarn --cwd server install --network-concurrency 4
           yarn --cwd webui install --network-concurrency 4
           yarn dist-mac-universal
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: deemix-gui-macos
           path: dist/deemix-gui-mac-universal.dmg
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: failure()
         with:
           name: gui-build-logs-macos
