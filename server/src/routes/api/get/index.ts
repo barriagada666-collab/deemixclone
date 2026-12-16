@@ -17,6 +17,7 @@ import getUserSpotifyPlaylists from './getUserSpotifyPlaylists'
 import getUserFavorites from './getUserFavorites'
 import getQueue from './getQueue'
 import spotifyStatus from './spotifyStatus'
+import spotdlStatus from './spotdlStatus'
 import checkForUpdates from './checkForUpdates'
 
 export default [
@@ -39,5 +40,6 @@ export default [
 	getUserFavorites,
 	getQueue,
 	spotifyStatus,
+	spotdlStatus,
 	checkForUpdates
 ]

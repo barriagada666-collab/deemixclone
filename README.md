@@ -29,6 +29,25 @@ El servidor y el webui viven dentro de la app. El webui está incluido en
 > Versión actual: GUI **v2026.12.19** · réplica .NET **v1.3.1**.
 > Historial: [CHANGELOG.md](CHANGELOG.md) · [RELEASE_NOTES.md](RELEASE_NOTES.md).
 
+## Descarga de Spotify (opcional)
+
+Además de convertir enlaces de Spotify a Deezer, la app puede descargar
+pistas, álbumes y listas de Spotify directamente con un motor híbrido:
+
+- Si `spotdl` está instalado se usa spotDL (mejor emparejamiento y metadatos).
+- Si no, se descarga desde YouTube con `yt-dlp` y se convierte/etiqueta con
+  `ffmpeg`.
+
+Las herramientas se detectan en el `PATH` (o se indican con `SPOTDL_PATH`,
+`YTDLP_PATH` y `FFMPEG_PATH`). El motor se elige en **Ajustes → Spotify** y las
+descargas se lanzan desde la página de la lista de Spotify con
+**Descargar desde YouTube**.
+
+```sh
+brew install yt-dlp ffmpeg        # macOS
+pipx install spotdl              # opcional (o: python3 -m pip install --user spotdl)
+```
+
 ## Descargas
 
 Verifica siempre el archivo con `checksums_sha256.txt` antes de ejecutarlo.

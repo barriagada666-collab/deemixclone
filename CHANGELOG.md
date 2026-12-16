@@ -1,5 +1,33 @@
 # Changelog
 
+## Sin publicar
+
+### Added
+- Descarga de Spotify estilo spotDL integrada en la app (motor híbrido): usa
+  `spotdl` si está instalado y, si no, `yt-dlp` + `ffmpeg` (`server/src/spotdl/`).
+  Botón «Descargar desde YouTube» en listas de Spotify, panel de progreso con
+  cancelación, motor configurable en Ajustes → Spotify y estado de las
+  herramientas detectadas. Rutas personalizables con `SPOTDL_PATH`,
+  `YTDLP_PATH` y `FFMPEG_PATH`.
+
+### Fixed (Spotify)
+- Guardar ajustes ya no borra el client secret de Spotify ni `fallbackSearch`
+  cuando el cliente no envía credenciales: antes se deshabilitaba Spotify y se
+  borraba el secreto de `config.json`.
+- El client secret y el access token de Spotify solo se envían a clientes
+  locales: `/api/getSettings` y la difusión websocket de `updateSettings`
+  filtran igual que `/api/connect`.
+- `config.json` de Spotify se guarda con permisos `600`.
+- Errores de la API de Spotify en listas ya no dejan la petición colgada y
+  responden con un error estructurado; el paginado usa un helper común con
+  protección contra bucles y offsets repetidos.
+- `getUserSpotifyPlaylists` valida el motor y el usuario, y descarta entradas
+  malformadas.
+
+### Changed
+- Dependencias menores al día: typescript-eslint 8.76, prettier 3.10.3,
+  @babel/core 7.29.20, vue-i18n 11.5.1.
+
 ## v2026.12.19 — 2026-12-13 (regeneración de artefactos)
 
 ### Changed

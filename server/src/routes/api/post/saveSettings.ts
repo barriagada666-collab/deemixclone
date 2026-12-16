@@ -23,7 +23,8 @@ const handler: ApiHandler['handler'] = (req, res) => {
 	}
 
 	deemix.saveSettings(settings, isPlainObject(spotifySettings) ? spotifySettings : {})
-	deemix.listener.send('updateSettings', { settings, spotifySettings })
+	const storedSpotifySettings = deemix.plugins.spotify.getSettings()
+	deemix.listener.send('updateSettings', { settings, spotifySettings: storedSpotifySettings })
 	return res.send({ result: true })
 }
 

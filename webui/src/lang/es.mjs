@@ -11,6 +11,7 @@ const es = {
 		toggle_download_tab_hint: 'Expandir/Colapsar',
 		clean_queue_hint: 'Limpieza terminada',
 		cancel_queue_hint: 'Cancelar todo',
+		cancel: 'Cancelar',
 		open_downloads_folder: 'Abrir la carpeta de descargas',
 		cut: 'cortar',
 		copy: 'copiar',
@@ -372,7 +373,15 @@ copyFailed: 'No se pudo copiar al portapapeles',
 			title: 'Funciones de Spotify',
 			clientID: 'ID del cliente de Spotify',
 			clientSecret: 'Cliente Secreto Spotify',
-			username: 'Nombre de usuario de Spotify'
+			username: 'Nombre de usuario de Spotify',
+			spotdl: {
+				engine: 'Motor de descarga',
+				auto: 'Automático (spotDL si está instalado)',
+				spotdl: 'spotDL',
+				native: 'Nativo (yt-dlp + ffmpeg)',
+				detected: 'Herramientas detectadas',
+				notDetected: 'no detectada'
+			}
 		},
 		reset: 'Restablecer el valor por defecto',
 		save: 'Guardar',
@@ -393,7 +402,8 @@ copyFailed: 'No se pudo copiar al portapapeles',
 		about: 'acerca de'
 	},
 	tracklist: {
-		downloadSelection: 'Descargar selección'
+		downloadSelection: 'Descargar selección',
+		downloadFromYoutube: 'Descargar desde YouTube'
 	}
 }
 

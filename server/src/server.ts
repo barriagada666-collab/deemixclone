@@ -13,11 +13,13 @@ import { getErrorCb, getListeningCb } from './helpers/server-callbacks'
 import { registerApis } from './routes/api/register'
 import { registerWebsocket } from './websocket'
 import { logger, removeOldLogs } from './helpers/logger'
+import { stripSpotifySecret } from './helpers/client'
 import { loadLoginCredentials } from './helpers/loginStorage'
 import { Port, Listener } from './types'
 import { DeemixApp } from './app'
 import { normalizePort } from './helpers/port'
 import { WEBUI_DIR } from './helpers/paths'
+import { SpotdlEngine } from './spotdl/engine'
 
 export class DeemixServer {
 	host: string
@@ -29,6 +31,7 @@ export class DeemixServer {
 	app: Application
 	server: Server
 	deemixApp: DeemixApp
+	spotdlEngine: SpotdlEngine
 
 	constructor(host: string, port: string, locationBase: string, singleuser: boolean = false) {
 		this.host = host
@@ -52,25 +55,31 @@ export class DeemixServer {
 					logger.error(`formatListener failed for ${key}: ${e?.message ?? e}`)
 				}
 				if (['downloadInfo', 'downloadWarn'].includes(key)) return
-				let payload: string
-				try {
-					payload = JSON.stringify({ key, data })
-				} catch {
-					return
-				}
 				this.wss.clients.forEach(client => {
-					if (client.readyState === WsOpen) {
-						try {
-							client.send(payload)
-						} catch {
-							client.terminate()
-						}
+					if (client.readyState !== WsOpen) return
+					// REPAIR: updateSettings carries the Spotify credentials; a
+					// browser on the LAN must get the client id but never the secret.
+					let clientData = data
+					if (key === 'updateSettings' && !(client as any).isLoopback) {
+						clientData = { ...data, spotifySettings: stripSpotifySecret(data?.spotifySettings) }
+					}
+					let payload: string
+					try {
+						payload = JSON.stringify({ key, data: clientData })
+					} catch {
+						return
+					}
+					try {
+						client.send(payload)
+					} catch {
+						client.terminate()
 					}
 				})
 			}
 		}
 
 		this.deemixApp = new DeemixApp(listener)
+		this.spotdlEngine = new SpotdlEngine({ deemix: this.deemixApp, listener })
 		if (this.isSingleUser) loadLoginCredentials()
 	}
 
@@ -92,6 +101,7 @@ export class DeemixServer {
 		DeemixServer.registerProcessHandlers()
 		const debug = initDebug('deemix-gui:server')
 		this.app.set('deemix', this.deemixApp)
+		this.app.set('spotdl', this.spotdlEngine)
 		this.app.set('isSingleUser', this.isSingleUser)
 
 		/* === Middlewares === */

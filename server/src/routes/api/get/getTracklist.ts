@@ -3,6 +3,7 @@ import { Deezer, utils as dzUtils } from 'deezer-js'
 import { ApiHandler } from '../../../types'
 import { sessionDZ } from '../../../app'
 import { logger } from '../../../helpers/logger'
+import { pageAll } from '../../../spotdl/spotify'
 
 const path: ApiHandler['path'] = '/getTracklist'
 
@@ -28,53 +29,43 @@ const handler: ApiHandler['handler'] = async (req, res) => {
 		}
 		case 'spotifyplaylist':
 		case 'spotify_playlist': {
-			if (!deemix.plugins.spotify.enabled) {
-				res.send({
-					collaborative: false,
-					description: '',
-					external_urls: { spotify: null },
-					followers: { total: 0, href: null },
-					id: null,
-					images: [],
-					name: 'Something went wrong',
-					owner: {
-						display_name: 'Error',
-						id: null
-					},
-					public: true,
-					tracks: [],
-					type: 'playlist',
-					uri: null
-				})
-				break
+			// Shape the UI already knows how to render for "no playlist".
+			const spotifyErrorPlaylist = (id: string | null = null, error?: string) => ({
+				collaborative: false,
+				description: '',
+				external_urls: { spotify: null },
+				followers: { total: 0, href: null },
+				id,
+				images: [],
+				name: 'Something went wrong',
+				owner: { display_name: 'Error', id: null },
+				public: true,
+				tracks: [],
+				type: 'playlist',
+				uri: null,
+				...(error ? { error } : {})
+			})
+
+			if (!deemix.plugins.spotify.enabled || !deemix.plugins.spotify.sp) {
+				return res.send(spotifyErrorPlaylist())
 			}
 			const sp = deemix.plugins.spotify.sp
-			let playlist = await sp.getPlaylist(list_id)
-			playlist = playlist.body
-			let tracklist = Array.isArray(playlist?.tracks?.items) ? playlist.tracks.items : []
-			// REPAIR (#6/#16): page cap + null-safe offset parsing (a repeated
-			// `next` URL previously looped forever).
-			let pages = 0
-			let lastOffset = -1
-			while (playlist?.tracks?.next && pages < 50) {
-				const regExec = /offset=(\d+)&limit=(\d+)/.exec(playlist.tracks.next)
-				if (!regExec) break
-				const offset = regExec[1]
-				const limit = regExec[2]
-				if (Number(offset) <= lastOffset) break
-				lastOffset = Number(offset)
-				pages++
-				const playlistTracks = await sp.getPlaylistTracks(list_id, { offset, limit })
-				playlist.tracks = playlistTracks.body
-				const nextItems = Array.isArray(playlist?.tracks?.items) ? playlist.tracks.items : []
-				tracklist = tracklist.concat(nextItems)
+			try {
+				const playlist = (await sp.getPlaylist(list_id)).body
+				// REPAIR (#6/#16): shared paging helper (page cap + non-advancing
+				// offset guard) instead of a hand-rolled loop per route.
+				const items = await pageAll(playlist?.tracks, params => sp.getPlaylistTracks(list_id, params))
+				playlist.tracks = items
+					.map((item: any) => item?.track)
+					.filter((track: any) => track && typeof track === 'object')
+					.map((track: any) => ({ ...track, selected: false }))
+				res.send(playlist)
+			} catch (e: any) {
+				// An unhandled rejection here used to leave the request hanging
+				// (Express 4 does not catch async errors).
+				logger.error(`Spotify playlist ${list_id} failed: ${e?.message ?? e}`)
+				res.status(502).send(spotifyErrorPlaylist(list_id, 'spotifyRequestFailed'))
 			}
-			tracklist = tracklist
-				.map((item: any) => item?.track)
-				.filter((track: any) => track && typeof track === 'object')
-				.map((track: any) => ({ ...track, selected: false }))
-			playlist.tracks = tracklist
-			res.send(playlist)
 			break
 		}
 		default: {

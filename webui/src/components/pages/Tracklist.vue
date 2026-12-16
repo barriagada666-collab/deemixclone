@@ -207,6 +207,45 @@
       v-if="label"
       style="opacity: 0.4; margin-top: 8px; display: inline-block; font-size: 13px"
     >{{ label }}</span>
+    <div
+      v-if="spotdlJobs.length"
+      class="spotdl-jobs bg-background-main"
+    >
+      <div
+        v-for="job in spotdlJobs"
+        :key="job.uuid"
+        class="spotdl-job"
+      >
+        <div class="spotdl-job-header">
+          <span class="font-bold">{{ job.title }}</span>
+          <span>{{ job.completed }}/{{ job.total }}</span>
+          <i
+            v-if="!isSpotdlTerminal(job)"
+            class="material-icons clickable"
+            :title="$t('globals.cancel')"
+            @click.stop="cancelSpotdl(job.uuid)"
+          >cancel</i>
+        </div>
+        <div
+          v-if="job.current"
+          class="spotdl-job-current"
+        >
+          {{ job.current }}
+        </div>
+        <div
+          v-if="job.error"
+          class="spotdl-job-error"
+        >
+          {{ job.error }}
+        </div>
+        <div class="spotdl-progress">
+          <div
+            class="spotdl-progress-bar"
+            :style="{ width: spotdlProgress(job) + '%' }"
+          />
+        </div>
+      </div>
+    </div>
     <footer class="bg-background-main">
       <button
         :data-link="link"
@@ -222,6 +261,13 @@
       >
         {{ $t('tracklist.downloadSelection') }}<i class="ml-2 material-icons">file_download</i>
       </button>
+      <button
+        v-if="type === 'spotifyPlaylist'"
+        class="flex items-center btn btn-primary"
+        @click.stop="downloadFromYoutube"
+      >
+        {{ $t('tracklist.downloadFromYoutube') }}<i class="ml-2 material-icons">smart_display</i>
+      </button>
     </footer>
   </div>
 </template>
@@ -232,8 +278,10 @@ import { sendAddToQueue } from '@/utils/downloads'
 import Utils from '@/utils/utils'
 import { playPausePreview } from '@components/globals/TheTrackPreview.vue'
 import EventBus from '@/utils/EventBus'
-import { fetchData } from '@/utils/api'
+import { fetchData, postToServer } from '@/utils/api'
 import { getTracklistCache } from '@/data/tracklistCache'
+import { toast } from '@/utils/toasts'
+import { socket } from '@/utils/socket'
 
 export default {
 	data() {
@@ -246,13 +294,25 @@ export default {
 			image: '',
 			type: 'empty',
 			link: '',
-			body: []
+			body: [],
+			spotdlJobs: []
 		}
 	},
 	mounted() {
 		EventBus.$on('showAlbum', this.showAlbum)
 		EventBus.$on('showPlaylist', this.showPlaylist)
 		EventBus.$on('showSpotifyPlaylist', this.showSpotifyPlaylist)
+		socket.on('spotdlUpdate', this.onSpotdlUpdate)
+
+		// Recover jobs that were already running when the page was opened.
+		fetchData('spotdlStatus')
+			.then(data => {
+				const id = String(this.$route.params.id || '')
+				;(data?.jobs || []).forEach(job => {
+					if (id && String(job.url || '').includes(id)) this.upsertSpotdlJob(job)
+				})
+			})
+			.catch(() => {})
 
 		this.loadFromRoute()
 	},
@@ -262,6 +322,7 @@ export default {
 		EventBus.$off('showAlbum', this.showAlbum)
 		EventBus.$off('showPlaylist', this.showPlaylist)
 		EventBus.$off('showSpotifyPlaylist', this.showSpotifyPlaylist)
+		socket.off('spotdlUpdate', this.onSpotdlUpdate)
 	},
 	methods: {
 		playPausePreview,
@@ -384,6 +445,40 @@ export default {
 		selectRow(_, track) {
 			track['selected'] = !track.selected
 		},
+		downloadFromYoutube() {
+			const selected = (this.body || []).filter(item => item.selected).map(item => item.uri)
+			postToServer('spotdlDownload', {
+				url: this.link,
+				selected,
+				engine: localStorage.getItem('spotdlEngine') || 'auto'
+			})
+				.then(job => this.upsertSpotdlJob(job))
+				.catch(error => toast(error?.message || 'Could not start the download', 'error'))
+		},
+		cancelSpotdl(uuid) {
+			postToServer('spotdlCancel', { uuid }).catch(console.error)
+		},
+		upsertSpotdlJob(job) {
+			if (!job || !job.uuid) return
+			const index = this.spotdlJobs.findIndex(item => item.uuid === job.uuid)
+			if (index === -1) this.spotdlJobs.unshift(job)
+			else this.spotdlJobs.splice(index, 1, job)
+		},
+		onSpotdlUpdate(job) {
+			if (!job) return
+			const id = String(this.$route.params.id || '')
+			if (!id || !String(job.url || '').includes(id)) return
+			this.upsertSpotdlJob(job)
+		},
+		isSpotdlTerminal(job) {
+			return ['finished', 'cancelled', 'error'].includes(job.status)
+		},
+		spotdlProgress(job) {
+			if (job.status === 'finished') return 100
+			if (!job.total) return job.status === 'downloading' ? 5 : 0
+			const done = job.completed + job.failed
+			return Math.min(100, Math.round((done / job.total) * 100 + (job.progress / 100) * (100 / job.total)))
+		},
 		loadFromRoute() {
 			// REPAIR: consume the router-guard cache (the EventBus emit can
 			// fire before this component mounts); fetch directly on a miss
@@ -416,3 +511,38 @@ export default {
 	}
 }
 </script>
+
+<style scoped>
+.spotdl-jobs {
+	padding: 8px 16px;
+}
+.spotdl-job {
+	margin-bottom: 8px;
+}
+.spotdl-job-header {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 8px;
+}
+.spotdl-job-current,
+.spotdl-job-error {
+	font-size: 12px;
+	opacity: 0.7;
+}
+.spotdl-job-error {
+	color: #e53935;
+}
+.spotdl-progress {
+	height: 4px;
+	margin-top: 4px;
+	overflow: hidden;
+	background: rgba(255, 255, 255, 0.15);
+	border-radius: 2px;
+}
+.spotdl-progress-bar {
+	height: 100%;
+	background: var(--primary-color);
+	transition: width 0.2s;
+}
+</style>

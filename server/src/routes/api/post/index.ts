@@ -8,6 +8,8 @@ import removeFromQueue from './removeFromQueue'
 import logout from './logout'
 import saveSettings from './saveSettings'
 import retryDownload from './retryDownload'
+import spotdlDownload from './spotdlDownload'
+import spotdlCancel from './spotdlCancel'
 
 export default [
 	changeAccount,
@@ -19,5 +21,7 @@ export default [
 	removeFromQueue,
 	logout,
 	saveSettings,
-	retryDownload
+	retryDownload,
+	spotdlDownload,
+	spotdlCancel
 ]

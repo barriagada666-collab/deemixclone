@@ -11,6 +11,7 @@ const en = {
 		toggle_download_tab_hint: 'Expand/Collapse',
 		clean_queue_hint: 'Clear Finished',
 		cancel_queue_hint: 'Cancel All',
+		cancel: 'Cancel',
 		open_downloads_folder: 'Open Downloads Folder',
 		cut: 'cut',
 		copy: 'copy',
@@ -490,6 +491,14 @@ copyFailed: 'Could not copy to clipboard',
 						overviewPage: 'Overview page'
 					}
 				}
+			},
+			spotdl: {
+				engine: 'Download engine',
+				auto: 'Automatic (spotDL if installed)',
+				spotdl: 'spotDL',
+				native: 'Native (yt-dlp + ffmpeg)',
+				detected: 'Detected tools',
+				notDetected: 'not detected'
 			}
 		},
 		reset: 'Reset to Default',
@@ -514,7 +523,8 @@ copyFailed: 'Could not copy to clipboard',
 		about: 'about'
 	},
 	tracklist: {
-		downloadSelection: 'Download selection'
+		downloadSelection: 'Download selection',
+		downloadFromYoutube: 'Download from YouTube'
 	}
 }
 

@@ -22,7 +22,11 @@ const cb = (data: SaveSettingsData, _: any, __: WsServer, deemix: DeemixApp) => 
 	try {
 		deemix.saveSettings(data.settings, isPlainObject(data.spotifySettings) ? data.spotifySettings : {})
 		logger.info('Settings saved')
-		deemix.listener.send('updateSettings', { settings: data.settings, spotifySettings: data.spotifySettings })
+		// Broadcast the stored credentials (not the raw payload): an empty
+		// payload must not blank the settings page, and the client secret is
+		// filtered per client by the listener.
+		const spotifySettings = deemix.plugins.spotify.getSettings()
+		deemix.listener.send('updateSettings', { settings: data.settings, spotifySettings })
 	} catch (e: any) {
 		logger.error(e)
 	}

@@ -1,5 +1,5 @@
 import fs from 'fs'
-import { sep } from 'path'
+import { sep, join } from 'path'
 import { randomUUID } from 'crypto'
 // @ts-expect-error
 import deemix from 'deemix'
@@ -177,6 +177,7 @@ export class DeemixApp {
 		this.listener = listener
 
 		this.plugins.spotify.setup()
+		this.restrictSpotifyConfigPermissions()
 		this.restoreQueueFromDisk()
 	}
 
@@ -241,7 +242,38 @@ export class DeemixApp {
 		newSettings.executeCommand = this.settings.executeCommand
 		deemix.settings.save(newSettings, configFolder)
 		this.settings = newSettings
-		this.plugins.spotify.saveSettings(newSpotifySettings)
+
+		// REPAIR: an empty or partial spotifySettings payload (a client that never
+		// received the secret, an old caller, `{}`) used to overwrite the stored
+		// credentials with undefined: Spotify was disabled, the secret was erased
+		// from config.json and `fallbackSearch` was reset. Merge with what is
+		// stored instead: the secret is only replaced when one is actually sent,
+		// or cleared when the client id is.
+		const current = this.plugins.spotify.getSettings() ?? {}
+		const incoming = newSpotifySettings && typeof newSpotifySettings === 'object' ? newSpotifySettings : ({} as any)
+		const clientId = typeof incoming.clientId === 'string' ? incoming.clientId.trim() : (current.clientId ?? '')
+		let clientSecret = typeof incoming.clientSecret === 'string' ? incoming.clientSecret.trim() : ''
+		if (!clientSecret && clientId) clientSecret = current.clientSecret ?? ''
+		const merged: any = { ...current, ...incoming, clientId, clientSecret }
+		// The SDK injects its short-lived bearer token into the shared credentials
+		// object; it is re-created on every grant and must not be persisted.
+		delete merged.accessToken
+		this.plugins.spotify.saveSettings(merged)
+		this.restrictSpotifyConfigPermissions()
+	}
+
+	/**
+	 * The Spotify plugin writes clientId/clientSecret in plain text with the
+	 * default umask. Keep the file readable by the owner only (best effort:
+	 * no-op on Windows or filesystems without POSIX permissions).
+	 */
+	restrictSpotifyConfigPermissions() {
+		try {
+			const file = join(this.plugins.spotify.configFolder, 'config.json')
+			if (fs.existsSync(file)) fs.chmodSync(file, 0o600)
+		} catch (e: any) {
+			logger.debug(`Could not restrict Spotify config permissions: ${e?.message ?? e}`)
+		}
 	}
 
 	getQueue() {

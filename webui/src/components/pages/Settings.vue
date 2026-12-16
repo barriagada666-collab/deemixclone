@@ -1231,6 +1231,32 @@
         >
         <span class="checkbox-text">{{ $t('settings.downloads.fallbackSearch') }}</span>
       </label>
+
+      <div class="input-group">
+        <p class="input-group-text">
+          {{ $t('settings.spotify.spotdl.engine') }}
+        </p>
+        <select
+          v-model="spotdlEngine"
+          @change="saveSpotdlEngine"
+        >
+          <option value="auto">
+            {{ $t('settings.spotify.spotdl.auto') }}
+          </option>
+          <option value="spotdl">
+            {{ $t('settings.spotify.spotdl.spotdl') }}
+          </option>
+          <option value="native">
+            {{ $t('settings.spotify.spotdl.native') }}
+          </option>
+        </select>
+      </div>
+      <p
+        v-if="spotdlTools"
+        style="opacity: 0.7; font-size: 13px"
+      >
+        {{ $t('settings.spotify.spotdl.detected') }}: spotDL {{ toolLabel(spotdlTools.spotdl) }} · yt-dlp {{ toolLabel(spotdlTools.ytdlp) }} · ffmpeg {{ toolLabel(spotdlTools.ffmpeg) }}
+      </p>
     </BaseAccordion>
 
     <footer class="bg-background-main">
@@ -1283,6 +1309,8 @@ export default {
 			lastSettings: {},
 			spotifyFeatures: {},
 			lastCredentials: {},
+			spotdlEngine: localStorage.getItem('spotdlEngine') || 'auto',
+			spotdlTools: null,
 			defaultSettings: {},
 			lastUser: '',
 			spotifyUser: '',
@@ -1387,6 +1415,12 @@ export default {
 			socket.emit('update_userSpotifyPlaylists', spotifyUser)
 		}
 
+		fetchData('spotdlStatus')
+			.then(data => {
+				this.spotdlTools = data?.tools || null
+			})
+			.catch(() => {})
+
 		socket.on('updateSettings', this.updateSettings)
 		// socket.on('accountChanged', this.accountChanged)
 		socket.on('familyAccounts', this.initAccounts)
@@ -1438,6 +1472,13 @@ export default {
 			this.$i18n.locale = newLocale
 			this.currentLocale = newLocale
 			localStorage.setItem('locale', newLocale)
+		},
+		saveSpotdlEngine() {
+			localStorage.setItem('spotdlEngine', this.spotdlEngine)
+		},
+		toolLabel(tool) {
+			if (!tool) return this.$t('settings.spotify.spotdl.notDetected')
+			return tool.version || (tool.path ? 'ok' : this.$t('settings.spotify.spotdl.notDetected'))
 		},
 		saveSettings() {
 			this.lastSettings = JSON.parse(JSON.stringify(this.settings))

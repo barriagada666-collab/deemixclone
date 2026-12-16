@@ -111,9 +111,36 @@ building and running the result on Node 22 (arm64 macOS).
   cross-compiled from Linux; Windows portable on a Windows runner; macOS
   universal on a self-hosted `macos` runner).
 
+## Spotify API + secret audit (2026-12-16 follow-up)
+
+Verified live against the Spotify Web API with real client credentials:
+token grant, `getPlaylist`/`getPlaylistTracks` (incl. a 120-track playlist
+paged in full), `getTrack`, `getAlbum`, `getUserPlaylists` and search all
+work through the client-credentials flow the deemix plugin uses. A removed
+playlist now returns a structured UI error instead of a hanging request.
+
+Repaired:
+- `DeemixApp.saveSettings` merges partial `spotifySettings` payloads: an
+  empty payload used to set clientId/clientSecret to undefined (Spotify
+  disabled, secret and `fallbackSearch` erased from `config.json`).
+- `clientSecret` and the SDK access token are stripped for non-loopback
+  clients in `/api/connect`, `/api/getSettings` and the `updateSettings`
+  websocket broadcast (per-client filtering).
+- Spotify `config.json` is chmod 600.
+- Spotify SDK failures in `getTracklist`/`getUserSpotifyPlaylists` are
+  caught (Express 4 does not catch async rejections) and paging is shared
+  (`spotdl/spotify.ts pageAll`).
+
+New feature: hybrid Spotify downloader (`server/src/spotdl/`) with a native
+yt-dlp + ffmpeg engine and spotDL when installed; UI in the existing Spotify
+playlist page and settings. Tested live on macOS: both engines downloaded
+"November Rain" (metadata verified with ffprobe). Server tests: 11 suites /
+78 passing.
+
 ## Known remaining legacy (upstream, untouched on purpose)
 - `deemix` 3.6.x / `deezer-js` 1.3.8 are the latest published of their
   lines; queue/settings on-disk formats were **not** changed, so existing
   user data/config remains compatible.
 - `electron-window-state-manager` 0.3.2 is unmaintained upstream but is a
   tiny JSON state helper with no native code; kept to avoid behavior change.
+
