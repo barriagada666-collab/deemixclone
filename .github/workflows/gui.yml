@@ -1,4 +1,4 @@
-name: deemix-gui (Electron) — test y release
+name: deemix-gui (Electron) — CI y release
 
 on:
   push:
@@ -11,15 +11,29 @@ on:
 permissions:
   contents: read
 
+# Un push nuevo cancela la ejecución anterior de la misma rama/tag.
+concurrency:
+  group: gui-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  NODE_VERSION: '22'
+
 jobs:
-  test-linux:
-    name: Build + typecheck + tests (GUI)
+  test:
+    name: Compilar, tipos, lint y pruebas
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
         with:
-          node-version: '22'
+          node-version: ${{ env.NODE_VERSION }}
+          cache: yarn
+          cache-dependency-path: |
+            yarn.lock
+            server/yarn.lock
+            webui/yarn.lock
       - name: Instalar dependencias (raíz + server + webui)
         run: |
           corepack enable
@@ -30,17 +44,17 @@ jobs:
         run: |
           yarn --cwd server build
           yarn --cwd webui build
-      - name: Typecheck y lint (server)
+      - name: Tipos y lint (server)
         run: |
           yarn --cwd server tsc-check
           yarn --cwd server lint
-      - name: Pruebas
+      - name: Pruebas (server + webui)
         run: |
           yarn --cwd server test
           yarn --cwd webui test
-
-      - uses: actions/upload-artifact@v7
+      - name: Subir logs si falla
         if: failure()
+        uses: actions/upload-artifact@v7
         with:
           name: gui-build-logs-test
           path: |
@@ -48,67 +62,44 @@ jobs:
             release/**/build.log
             dist/builder-debug.yml
           if-no-files-found: ignore
-
-  build-windows:
-    name: Windows portable + setup (x64)
-    if: startsWith(github.ref, 'refs/tags/v2026.')
-    runs-on: windows-latest
-    needs: test-linux
-    steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
-        with:
-          node-version: '22'
-      - name: Instalar y compilar artefactos Windows
-        shell: pwsh
-        run: |
-          corepack enable
-          yarn install
-          yarn --cwd server install
-          yarn --cwd webui install
-          yarn dist-win-portable
-          yarn set-version
-          yarn predist
-          .\node_modules\.bin\electron-builder --win nsis --x64
-          yarn reset-version
-      - uses: actions/upload-artifact@v7
-        with:
-          name: deemix-gui-windows
-          path: |
-            dist/deemix-gui-portable.exe
-            dist/deemix-gui_setup.exe
-
-      - uses: actions/upload-artifact@v7
-        if: failure()
-        with:
-          name: gui-build-logs-windows
-          path: |
-            release/**/BUILD_ERROR.log
-            release/**/build.log
-            dist/builder-debug.yml
-          if-no-files-found: ignore
+          retention-days: 14
 
   build-macos:
-    name: macOS universal DMG
-    if: startsWith(github.ref, 'refs/tags/v2026.')
+    name: macOS universal DMG (self-contained)
+    if: startsWith(github.ref, 'refs/tags/v2026.') || github.event_name == 'workflow_dispatch'
     runs-on: macos-latest
-    needs: test-linux
+    needs: test
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
         with:
-          node-version: '22'
-      - name: Instalar y compilar DMG universal
+          node-version: ${{ env.NODE_VERSION }}
+          cache: yarn
+          cache-dependency-path: |
+            yarn.lock
+            server/yarn.lock
+            webui/yarn.lock
+      - name: Instalar dependencias (raíz + server + webui)
         run: |
           corepack enable
           yarn install --network-concurrency 4
           yarn --cwd server install --network-concurrency 4
           yarn --cwd webui install --network-concurrency 4
-          yarn dist-mac-universal
+      # yt-dlp + ffmpeg portables: la clave incluye el hash del script para
+      # que un cambio de versión invalide la cache.
+      - name: Cache de herramientas portables
+        uses: actions/cache@v6
+        with:
+          path: build/bin
+          key: fetch-tools-${{ runner.os }}-${{ hashFiles('scripts/fetch-tools.js') }}
+      - name: Compilar DMG universal
+        run: yarn dist-mac-universal
       - uses: actions/upload-artifact@v7
         with:
           name: deemix-gui-macos
           path: dist/deemix-gui-mac-universal.dmg
+          retention-days: 14
       - uses: actions/upload-artifact@v7
         if: failure()
         with:
@@ -118,3 +109,92 @@ jobs:
             release/**/build.log
             dist/builder-debug.yml
           if-no-files-found: ignore
+          retention-days: 14
+
+  build-windows:
+    name: Windows portable + setup (x64, self-contained)
+    if: startsWith(github.ref, 'refs/tags/v2026.') || github.event_name == 'workflow_dispatch'
+    runs-on: windows-latest
+    needs: test
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: yarn
+          cache-dependency-path: |
+            yarn.lock
+            server/yarn.lock
+            webui/yarn.lock
+      - name: Instalar dependencias (raíz + server + webui)
+        shell: pwsh
+        run: |
+          corepack enable
+          yarn install --network-concurrency 4
+          yarn --cwd server install --network-concurrency 4
+          yarn --cwd webui install --network-concurrency 4
+      - name: Cache de herramientas portables
+        uses: actions/cache@v6
+        with:
+          path: build/bin
+          key: fetch-tools-${{ runner.os }}-${{ hashFiles('scripts/fetch-tools.js') }}
+      - name: Compilar artefactos Windows
+        shell: pwsh
+        run: |
+          yarn set-version
+          yarn predist
+          .\node_modules\.bin\electron-builder --win portable nsis --x64
+          yarn reset-version
+      - uses: actions/upload-artifact@v7
+        with:
+          name: deemix-gui-windows
+          path: |
+            dist/deemix-gui-portable.exe
+            dist/deemix-gui_setup.exe
+          if-no-files-found: error
+          retention-days: 14
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: gui-build-logs-windows
+          path: |
+            release/**/BUILD_ERROR.log
+            release/**/build.log
+            dist/builder-debug.yml
+          if-no-files-found: ignore
+          retention-days: 14
+
+  release:
+    name: Publicar GitHub Release
+    if: startsWith(github.ref, 'refs/tags/v2026.')
+    runs-on: ubuntu-latest
+    needs: [build-macos, build-windows]
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: deemix-gui-macos
+          path: release
+      - uses: actions/download-artifact@v8
+        with:
+          name: deemix-gui-windows
+          path: release
+      - name: Generar checksums SHA256
+        run: |
+          cd release
+          sha256sum ./* > checksums_sha256.txt
+          cat checksums_sha256.txt
+      - name: Crear release con artefactos
+        uses: softprops/action-gh-release@v3
+        with:
+          tag_name: ${{ github.ref_name }}
+          name: deemix-gui ${{ github.ref_name }}
+          generate_release_notes: true
+          files: |
+            release/deemix-gui-mac-universal.dmg
+            release/deemix-gui-portable.exe
+            release/deemix-gui_setup.exe
+            release/checksums_sha256.txt
+          fail_on_unmatched_files: true

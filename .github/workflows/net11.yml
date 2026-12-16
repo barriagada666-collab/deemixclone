@@ -3,13 +3,18 @@ name: DeemixClone .NET 11 — CI, empaquetado y release
 on:
   push:
     branches: [main, migration/net11]
-    tags: ['v1.*']  # GUI releases use v2026.* (see gui.yml)
+    tags: ['v1.*']  # Las releases de la GUI usan v2026.* (ver gui.yml)
   pull_request:
     branches: [main, migration/net11]
   workflow_dispatch:
 
 permissions:
   contents: read
+
+# Un push nuevo cancela la ejecución anterior de la misma rama/tag.
+concurrency:
+  group: net11-${{ github.ref }}
+  cancel-in-progress: true
 
 env:
   DOTNET_VERSION: '11.0.x'
@@ -23,6 +28,7 @@ jobs:
   verify:
     name: Restaurar, analizar, compilar y probar
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-dotnet@v6
@@ -45,11 +51,16 @@ jobs:
           name: test-results
           path: dotnet/tests/DeemixClone.Core.Tests/TestResults/*.trx
           if-no-files-found: ignore
+          retention-days: 14
 
   package:
     name: Empaquetar DEBUG, PORTABLE y SETUP
     runs-on: windows-latest
     needs: verify
+    timeout-minutes: 40
+    # Los instaladores solo se generan en tags o a mano; un push a main solo
+    # verifica.
+    if: startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch'
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-dotnet@v6
@@ -67,10 +78,10 @@ jobs:
             Write-Host "Tag $tag validado para versión $env:VERSION"
           }
 
-      - name: Descargar y verificar Inno Setup 7.1.1 (x64)
+      - name: Descargar y verificar Inno Setup ${{ env.INNO_VERSION }} (x64)
         shell: pwsh
         run: |
-          $url = "https://github.com/jrsoftware/issrc/releases/download/is-7_1_1/innosetup-7.1.1-x64.exe"
+          $url = "https://github.com/jrsoftware/issrc/releases/download/is-7_1_1/innosetup-$env:INNO_VERSION-x64.exe"
           $installer = "$env:RUNNER_TEMP\innosetup-$env:INNO_VERSION-x64.exe"
           Invoke-WebRequest -Uri $url -OutFile $installer
           $actual = (Get-FileHash -Algorithm SHA256 -Path $installer).Hash.ToLowerInvariant()
@@ -112,16 +123,16 @@ jobs:
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force -Path artifacts | Out-Null
-          Compress-Archive -Path artifacts\debug\* -DestinationPath artifacts\DeemixClone_v1.3.1_NET11_DEBUG.zip -Force
-          Compress-Archive -Path artifacts\publish\win-x64\* -DestinationPath artifacts\DeemixClone_v1.3.1_NET11_PORTABLE_ZERO_DEPENDENCIES.zip -Force
-          Compress-Archive -Path artifacts\publish\win-arm64\* -DestinationPath artifacts\DeemixClone_v1.3.1_NET11_PORTABLE_ARM64_ZERO_DEPENDENCIES.zip -Force
+          Compress-Archive -Path artifacts\debug\* -DestinationPath "artifacts\DeemixClone_v$($env:VERSION)_NET11_DEBUG.zip" -Force
+          Compress-Archive -Path artifacts\publish\win-x64\* -DestinationPath "artifacts\DeemixClone_v$($env:VERSION)_NET11_PORTABLE_ZERO_DEPENDENCIES.zip" -Force
+          Compress-Archive -Path artifacts\publish\win-arm64\* -DestinationPath "artifacts\DeemixClone_v$($env:VERSION)_NET11_PORTABLE_ARM64_ZERO_DEPENDENCIES.zip" -Force
 
       - name: Compilar instalador Inno Setup 7
         shell: pwsh
         run: |
           & $env:ISCC dotnet\installer\DeemixClone.iss
           if ($LASTEXITCODE -ne 0) { throw "ISCC falló con código $LASTEXITCODE" }
-          Copy-Item artifacts\installer\DeemixClone_v1.3.1_NET11_SETUP_ZERO_DEPENDENCIES.exe artifacts\DeemixClone_v1.3.1_NET11_SETUP_ZERO_DEPENDENCIES.exe -Force
+          Copy-Item "artifacts\installer\DeemixClone_v$($env:VERSION)_NET11_SETUP_ZERO_DEPENDENCIES.exe" "artifacts\DeemixClone_v$($env:VERSION)_NET11_SETUP_ZERO_DEPENDENCIES.exe" -Force
 
       - name: Generar checksums SHA256
         shell: pwsh
@@ -137,10 +148,10 @@ jobs:
         shell: pwsh
         run: |
           $expected = @(
-            'DeemixClone_v1.3.1_NET11_DEBUG.zip',
-            'DeemixClone_v1.3.1_NET11_PORTABLE_ZERO_DEPENDENCIES.zip',
-            'DeemixClone_v1.3.1_NET11_PORTABLE_ARM64_ZERO_DEPENDENCIES.zip',
-            'DeemixClone_v1.3.1_NET11_SETUP_ZERO_DEPENDENCIES.exe',
+            "DeemixClone_v$($env:VERSION)_NET11_DEBUG.zip",
+            "DeemixClone_v$($env:VERSION)_NET11_PORTABLE_ZERO_DEPENDENCIES.zip",
+            "DeemixClone_v$($env:VERSION)_NET11_PORTABLE_ARM64_ZERO_DEPENDENCIES.zip",
+            "DeemixClone_v$($env:VERSION)_NET11_SETUP_ZERO_DEPENDENCIES.exe",
             'checksums_sha256.txt'
           )
           foreach ($name in $expected) {
@@ -148,7 +159,12 @@ jobs:
             if (-not (Test-Path $path)) { throw "Falta artefacto: $name" }
             if ((Get-Item $path).Length -le 0) { throw "Artefacto vacío: $name" }
           }
-          foreach ($exe in @('artifacts\DeemixClone_v1.3.1_NET11_SETUP_ZERO_DEPENDENCIES.exe','artifacts\publish\win-x64\DeemixClone.exe','artifacts\publish\win-arm64\DeemixClone.exe')) {
+          $exes = @(
+            "artifacts\DeemixClone_v$($env:VERSION)_NET11_SETUP_ZERO_DEPENDENCIES.exe",
+            'artifacts\publish\win-x64\DeemixClone.exe',
+            'artifacts\publish\win-arm64\DeemixClone.exe'
+          )
+          foreach ($exe in $exes) {
             $bytes = [System.IO.File]::ReadAllBytes($exe)[0..1]
             if ($bytes[0] -ne 0x4D -or $bytes[1] -ne 0x5A) { throw "No es un ejecutable PE válido: $exe" }
           }
@@ -165,11 +181,14 @@ jobs:
             artifacts/*.zip
             artifacts/*.exe
             artifacts/checksums_sha256.txt
+          retention-days: 14
 
   package-macos:
     name: Empaquetar macOS universal (x86_64 + arm64)
     runs-on: macos-latest
     needs: verify
+    timeout-minutes: 30
+    if: startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch'
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-dotnet@v6
@@ -186,8 +205,8 @@ jobs:
           mkdir -p artifacts/macos/universal
           lipo -create -output artifacts/macos/universal/DeemixClone artifacts/macos/arm64/DeemixClone artifacts/macos/x64/DeemixClone
           lipo -info artifacts/macos/universal/DeemixClone
-          (cd artifacts/macos/universal && zip -q ../DeemixClone_v1.3.1_NET11_MACOS_UNIVERSAL_ZERO_DEPENDENCIES.zip DeemixClone)
-          (cd artifacts/macos && shasum -a 256 DeemixClone_v1.3.1_NET11_MACOS_UNIVERSAL_ZERO_DEPENDENCIES.zip > checksums_macos_sha256.txt)
+          (cd artifacts/macos/universal && zip -q "../DeemixClone_v${VERSION}_NET11_MACOS_UNIVERSAL_ZERO_DEPENDENCIES.zip" DeemixClone)
+          (cd artifacts/macos && shasum -a 256 "DeemixClone_v${VERSION}_NET11_MACOS_UNIVERSAL_ZERO_DEPENDENCIES.zip" > checksums_macos_sha256.txt)
           cat artifacts/macos/checksums_macos_sha256.txt
 
       - uses: actions/upload-artifact@v7
@@ -196,6 +215,7 @@ jobs:
           path: |
             artifacts/macos/*.zip
             artifacts/macos/checksums_macos_sha256.txt
+          retention-days: 14
 
   release:
     name: Publicar GitHub Release oficial
@@ -221,17 +241,17 @@ jobs:
           cd ../artifacts-macos
           sha256sum -c checksums_macos_sha256.txt
       - name: Crear release con artefactos
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@v3
         with:
           tag_name: ${{ github.ref_name }}
-          name: DeemixClone v1.3.1 — .NET 11 / Avalonia UI / Inno Setup 7.1.1
+          name: DeemixClone v${{ env.VERSION }} — .NET 11 / Avalonia UI / Inno Setup 7.1.1
           body_path: dotnet/RELEASE_NOTES.md
           files: |
-            artifacts/DeemixClone_v1.3.1_NET11_DEBUG.zip
-            artifacts/DeemixClone_v1.3.1_NET11_PORTABLE_ZERO_DEPENDENCIES.zip
-            artifacts/DeemixClone_v1.3.1_NET11_PORTABLE_ARM64_ZERO_DEPENDENCIES.zip
-            artifacts/DeemixClone_v1.3.1_NET11_SETUP_ZERO_DEPENDENCIES.exe
+            artifacts/DeemixClone_v${{ env.VERSION }}_NET11_DEBUG.zip
+            artifacts/DeemixClone_v${{ env.VERSION }}_NET11_PORTABLE_ZERO_DEPENDENCIES.zip
+            artifacts/DeemixClone_v${{ env.VERSION }}_NET11_PORTABLE_ARM64_ZERO_DEPENDENCIES.zip
+            artifacts/DeemixClone_v${{ env.VERSION }}_NET11_SETUP_ZERO_DEPENDENCIES.exe
             artifacts/checksums_sha256.txt
-            artifacts-macos/DeemixClone_v1.3.1_NET11_MACOS_UNIVERSAL_ZERO_DEPENDENCIES.zip
+            artifacts-macos/DeemixClone_v${{ env.VERSION }}_NET11_MACOS_UNIVERSAL_ZERO_DEPENDENCIES.zip
             artifacts-macos/checksums_macos_sha256.txt
           fail_on_unmatched_files: true

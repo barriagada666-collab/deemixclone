@@ -9,7 +9,7 @@
  * universal (el DMG de la app es universal).
  *
  * Uso: node scripts/fetch-tools.js [darwin] [win32] [--force]
- * Por defecto, en macOS: darwin win32; en Windows: win32; en Linux: ninguno.
+ * Por defecto descarga las herramientas de la plataforma actual.
  */
 const fs = require('fs')
 const os = require('os')
@@ -174,7 +174,7 @@ async function main() {
 	const force = args.includes('--force')
 	let platforms = args.filter(arg => !arg.startsWith('--'))
 	if (platforms.length === 0) {
-		if (process.platform === 'darwin') platforms = ['darwin', 'win32']
+		if (process.platform === 'darwin') platforms = ['darwin']
 		else if (process.platform === 'win32') platforms = ['win32']
 		else platforms = []
 	}

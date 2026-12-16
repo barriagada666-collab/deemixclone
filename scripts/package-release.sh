@@ -34,6 +34,9 @@ trap on_error ERR
 
 echo "== Stamping version and building server+webui bundles =="
 yarn set-version
+# Este set incluye artefactos macOS y Windows: asegura ambas herramientas
+# portables (predist ya no descarga la de otra plataforma por su cuenta).
+node scripts/fetch-tools.js darwin win32
 yarn predist
 
 echo "== macOS universal DMG =="
