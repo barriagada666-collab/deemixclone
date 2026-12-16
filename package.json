@@ -15,7 +15,8 @@
     "install-all-dev": "yarn install && yarn --cwd server install && yarn --cwd webui install",
     "dev": "yarn --cwd webui dev",
     "start": "electron . --dev",
-    "predist": "yarn build-server && yarn build-webui",
+    "predist": "yarn fetch-tools && yarn build-server && yarn build-webui",
+    "fetch-tools": "node scripts/fetch-tools.js",
     "dist": "yarn set-version && electron-builder && yarn reset-version",
     "dist:dir": "yarn set-version && yarn predist && electron-builder --dir && yarn reset-version",
     "dist-mac": "yarn set-version && yarn predist && electron-builder --mac dmg --x64 --arm64 && yarn reset-version",
@@ -50,6 +51,7 @@
       "server/dist/**/*",
       "webui/public/**/*",
       "build/**/*",
+      "!build/bin/**/*",
       "package.json"
     ],
     "mac": {
@@ -62,7 +64,13 @@
       "artifactName": "deemix-gui-mac-universal.${ext}",
       "category": "public.app-category.music",
       "identity": null,
-      "hardenedRuntime": false
+      "hardenedRuntime": false,
+      "extraResources": [
+        {
+          "from": "build/bin/darwin",
+          "to": "bin"
+        }
+      ]
     },
     "dmg": {
       "format": "ULFO"
@@ -76,6 +84,12 @@
         {
           "target": "nsis",
           "arch": "x64"
+        }
+      ],
+      "extraResources": [
+        {
+          "from": "build/bin/win32",
+          "to": "bin"
         }
       ]
     },

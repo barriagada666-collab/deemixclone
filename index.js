@@ -13,6 +13,14 @@ const argv = yargs(hideBin(process.argv)).options({
 	host: { type: 'string', default: '127.0.0.1' },
 	dev: { type: 'boolean', default: false }
 }).argv
+
+// Download tools bundled with the app: build/bin/<platform> in development,
+// Contents/Resources/bin when packaged. The server prefers them over PATH so
+// downloads work with nothing installed.
+process.env.DEEMIX_TOOLS_DIR = app.isPackaged
+	? path.join(process.resourcesPath, 'bin')
+	: path.join(__dirname, 'build', 'bin', process.platform === 'darwin' ? 'darwin' : process.platform === 'win32' ? 'win32' : 'linux')
+
 const { DeemixServer } = require('./server/dist/app.js')
 const fs = require('fs')
 

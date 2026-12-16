@@ -11,12 +11,21 @@ cd deemixclone && yarn install-all-dev
 
 ## Individual builds
 ```sh
+yarn fetch-tools            # yt-dlp + ffmpeg portables -> build/bin/<plataforma>/
 yarn --cwd server build     # embedded server bundle -> server/dist/app.js
 yarn --cwd webui build      # webui bundle          -> webui/public/js/bundle.js
 yarn start                  # Electron app (dev)
 yarn start-server           # embedded server only, node server/dist/app.js
 yarn dist                   # electron-builder for the current OS
 ```
+
+`yarn fetch-tools` (lo ejecuta `predist`) descarga versiones fijadas de
+`yt-dlp` y `ffmpeg` con verificación SHA-256 en `build/bin/` (ignorado por git).
+En macOS une el `ffmpeg` de arm64 y x64 con `lipo` en un binario universal.
+Los instaladores los copian a `Resources/bin` y el servidor los prefiere sobre
+el `PATH`, así que la descarga de Spotify funciona sin Homebrew ni pip. En
+Windows x64 se usan los binarios de `build/bin/win32`; Linux sigue usando las
+herramientas del sistema. spotDL es opcional (si está en el `PATH` se usa).
 
 ## Full GUI release set (macOS Universal + Windows portable + setup)
 Run on Apple Silicon/Intel macOS:

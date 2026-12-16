@@ -30,6 +30,52 @@ const PATCHES = [
 				'result.explicit_content_cover = track.EXPLICIT_TRACK_CONTENT?.EXPLICIT_COVER_STATUS ?? 0'
 			]
 		]
+	},
+	// `new Buffer()` is deprecated (DEP0005) and will be removed: replace it
+	// with the explicit Buffer.from / Buffer.alloc constructors.
+	{
+		file: path.join(__dirname, '..', 'node_modules', 'spotify-web-api-node', 'src', 'server-methods.js'),
+		replacements: [
+			[
+				"new Buffer(\n            this.getClientId() + ':' + this.getClientSecret()\n          )",
+				"Buffer.from(\n            this.getClientId() + ':' + this.getClientSecret()\n          )"
+			]
+		]
+	},
+	{
+		file: path.join(
+			__dirname,
+			'..',
+			'node_modules',
+			'spotify-web-api-node',
+			'node_modules',
+			'formidable',
+			'lib',
+			'incoming_form.js'
+		),
+		replacements: [
+			[
+				"new Buffer(part.transferBuffer.substring(0, offset), 'base64')",
+				"Buffer.from(part.transferBuffer.substring(0, offset), 'base64')"
+			],
+			["new Buffer(part.transferBuffer, 'base64')", "Buffer.from(part.transferBuffer, 'base64')"]
+		]
+	},
+	{
+		file: path.join(
+			__dirname,
+			'..',
+			'node_modules',
+			'spotify-web-api-node',
+			'node_modules',
+			'formidable',
+			'lib',
+			'multipart_parser.js'
+		),
+		replacements: [
+			['new Buffer(str.length+4)', 'Buffer.alloc(str.length+4)'],
+			['new Buffer(this.boundary.length+8)', 'Buffer.alloc(this.boundary.length+8)']
+		]
 	}
 ]
 

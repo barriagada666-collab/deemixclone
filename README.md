@@ -38,15 +38,12 @@ pistas, álbumes y listas de Spotify directamente con un motor híbrido:
 - Si no, se descarga desde YouTube con `yt-dlp` y se convierte/etiqueta con
   `ffmpeg`.
 
-Las herramientas se detectan en el `PATH` (o se indican con `SPOTDL_PATH`,
-`YTDLP_PATH` y `FFMPEG_PATH`). El motor se elige en **Ajustes → Spotify** y las
-descargas se lanzan desde la página de la lista de Spotify con
-**Descargar desde YouTube**.
-
-```sh
-brew install yt-dlp ffmpeg        # macOS
-pipx install spotdl              # opcional (o: python3 -m pip install --user spotdl)
-```
+`yt-dlp` y `ffmpeg` vienen **incluidos en el instalador** (macOS universal y
+Windows x64): no hay que instalar nada. spotDL es opcional y, si está en el
+`PATH`, se prefiere automáticamente. Las rutas se pueden forzar con
+`SPOTDL_PATH`, `YTDLP_PATH` y `FFMPEG_PATH`. El motor se elige en
+**Ajustes → Spotify** y las descargas se lanzan desde la página de la lista de
+Spotify con **Descargar desde YouTube**.
 
 ## Descargas
 

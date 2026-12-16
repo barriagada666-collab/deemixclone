@@ -84,3 +84,6 @@ artifacts/
 *.user
 *.suo
 .vs/
+
+# Portable download tools fetched by scripts/fetch-tools.js
+build/bin/

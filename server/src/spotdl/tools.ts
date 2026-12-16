@@ -64,6 +64,12 @@ const resolveToolPath = (key: ToolKey, env: NodeJS.ProcessEnv): string | null =>
 			return null
 		}
 	}
+	// Tools shipped with the app (Electron sets DEEMIX_TOOLS_DIR to the
+	// resources folder): these make the downloader work with no installs.
+	if (env.DEEMIX_TOOLS_DIR) {
+		const bundled = findInPath(COMMAND_NAMES[key], env.DEEMIX_TOOLS_DIR)
+		if (bundled) return bundled
+	}
 	return findInPath(COMMAND_NAMES[key], env.PATH ?? env.Path ?? '')
 }
 
@@ -82,8 +88,9 @@ const detectTool = (key: ToolKey, env: NodeJS.ProcessEnv): SpotdlTool => {
 }
 
 /**
- * Detects the optional download engines. Overridable per tool with
- * SPOTDL_PATH / YTDLP_PATH / FFMPEG_PATH when they are not in PATH.
+ * Detects the download engines. Bundled tools (DEEMIX_TOOLS_DIR, set by the
+ * Electron wrapper) take precedence over PATH, and each tool can be forced
+ * with SPOTDL_PATH / YTDLP_PATH / FFMPEG_PATH.
  */
 export const getToolsStatus = (env: NodeJS.ProcessEnv = process.env, force = false): SpotdlToolsStatus => {
 	if (!force && cache && Date.now() - cache.at < CACHE_MS) return cache.status

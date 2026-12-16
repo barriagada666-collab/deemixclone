@@ -134,8 +134,8 @@ Repaired:
 New feature: hybrid Spotify downloader (`server/src/spotdl/`) with a native
 yt-dlp + ffmpeg engine and spotDL when installed; UI in the existing Spotify
 playlist page and settings. Tested live on macOS: both engines downloaded
-"November Rain" (metadata verified with ffprobe). Server tests: 11 suites /
-78 passing.
+"November Rain" (metadata verified with ffprobe). Server tests: 12 suites /
+81 passing.
 
 ## Known remaining legacy (upstream, untouched on purpose)
 - `deemix` 3.6.x / `deezer-js` 1.3.8 are the latest published of their

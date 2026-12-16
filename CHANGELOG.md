@@ -9,6 +9,18 @@
   cancelación, motor configurable en Ajustes → Spotify y estado de las
   herramientas detectadas. Rutas personalizables con `SPOTDL_PATH`,
   `YTDLP_PATH` y `FFMPEG_PATH`.
+- `yt-dlp` y `ffmpeg` portables incluidos en los instaladores (macOS universal
+  y Windows x64): la descarga funciona sin instalar nada ni depender del
+  `PATH`. `scripts/fetch-tools.js` los descarga con versión y SHA-256 fijados;
+  en macOS `ffmpeg` se unifica con `lipo` en un binario universal.
+
+### Fixed (general)
+- El secreto de sesión se guarda en `session-secret` (permisos `600`) dentro de
+  la carpeta de configuración, así las sesiones sobreviven a un reinicio y ya
+  no aparece la advertencia en cada arranque.
+- Las dependencias ya no usan `new Buffer()` (DEP0005): `patch-deps` sustituye
+  las llamadas de `spotify-web-api-node` y `formidable` por `Buffer.from` /
+  `Buffer.alloc`.
 
 ### Fixed (Spotify)
 - Guardar ajustes ya no borra el client secret de Spotify ni `fallbackSearch`

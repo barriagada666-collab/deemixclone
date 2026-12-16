@@ -1,4 +1,6 @@
 import crypto from 'crypto'
+import fs from 'fs'
+import path from 'path'
 import type { Application } from 'express'
 import express from 'express'
 import logger from 'morgan'
@@ -7,7 +9,7 @@ import session from 'express-session'
 
 import { WEBUI_DIR } from './helpers/paths'
 import { logger as winstonLogger } from './helpers/logger'
-import { touchSessionDZ } from './app'
+import { configFolder, touchSessionDZ } from './app'
 
 const MemoryStore = require('memorystore')(session)
 
@@ -19,14 +21,26 @@ declare module 'express-session' {
 
 // The session secret used to be hardcoded in source ("Shoo, its a secret!"),
 // which let anyone forge session cookies for any deployment. Prefer an
-// explicit env var; otherwise generate an ephemeral per-process secret
-// (sessions simply do not survive a restart, same as the in-memory store).
+// explicit env var; otherwise keep a random secret in the config folder
+// (chmod 600) so sessions survive restarts. Only an unwritable config folder
+// falls back to an ephemeral per-process secret.
 function resolveSessionSecret(): string {
 	if (process.env.DEEMIX_SESSION_SECRET) return process.env.DEEMIX_SESSION_SECRET
-	winstonLogger.warn(
-		'DEEMIX_SESSION_SECRET is not set; using an ephemeral session secret (logins will not survive a restart)'
-	)
-	return crypto.randomBytes(32).toString('hex')
+	const file = path.join(configFolder, 'session-secret')
+	try {
+		const stored = fs.existsSync(file) ? fs.readFileSync(file, 'utf8').trim() : ''
+		if (stored.length >= 32) return stored
+		const secret = crypto.randomBytes(32).toString('hex')
+		fs.mkdirSync(configFolder, { recursive: true })
+		fs.writeFileSync(file, secret, { mode: 0o600 })
+		// Read back: if another instance wrote first, both end up using its value.
+		return fs.readFileSync(file, 'utf8').trim() || secret
+	} catch {
+		winstonLogger.warn(
+			`Could not persist the session secret in ${file}; using an ephemeral one (logins will not survive a restart)`
+		)
+		return crypto.randomBytes(32).toString('hex')
+	}
 }
 
 export function registerMiddlewares(app: Application) {
